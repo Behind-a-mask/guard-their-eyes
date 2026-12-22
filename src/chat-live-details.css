@@ -1,0 +1,258 @@
+/* Measurements from the live Chat conversation, home list and contact card. */
+html[data-gcv-active] {
+  --gcv-contact-surface: #fff;
+  --gcv-toolbar-surface: #e8eaed;
+}
+html[data-gcv-active][data-gcv-theme="dark"] {
+  --gcv-contact-surface: #202122;
+  --gcv-toolbar-surface: #202122;
+}
+@media (min-width: 781px) {
+  #gcv-shell .gcv-top {
+    grid-template-columns: 40px 236px minmax(140px, 560px) minmax(0, 1fr) auto;
+  }
+  #gcv-shell .gcv-list-header { padding-left: 16px; }
+}
+#gcv-shell .gcv-group summary {
+  font: 500 12px/20px var(--gcv-font);
+  letter-spacing: 0;
+}
+#gcv-shell .gcv-rail-link { gap: 16px; }
+#gcv-shell .gcv-rail-link svg { width: 22px; height: 22px; }
+
+/* Chat places the list avatar 16px inside its surface. The forum's paging
+   controls sit below the rows, without a bright border across the page. */
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-content] [data-gcv-row] {
+  padding-inline: 16px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [data-gcv-participant-cell] {
+  left: 16px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row]::after {
+  left: 72px !important;
+  right: 16px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-list-panel] .rdt_pagination {
+  margin: 8px 8px 0 !important;
+  width: calc(100% - 16px) !important;
+  background: var(--gcv-pane) !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+}
+
+/* Standalone messages have a round outline. A quote is inset by 4px
+   inside the message surface, with a separate text inset below it. */
+html[data-gcv-active] [data-gcv-message] .PostContent-root {
+  padding: 8px 12px !important;
+  border-radius: 18px !important;
+  text-align: start;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root:has(> :is(.QuoteFrame-root,blockquote,.quoted-message):first-child) {
+  padding: 4px 4px 8px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root > :is(.QuoteFrame-root,blockquote,.quoted-message):first-child {
+  margin: 0 0 6px !important;
+  padding: 8px 10px !important;
+  border: 0 !important;
+  border-radius: 14px 14px 8px 8px !important;
+  background: var(--gcv-pane) !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root:has(> :is(.QuoteFrame-root,blockquote,.quoted-message):first-child) > :is(p,ul,ol) {
+  margin-inline: 8px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root p {
+  margin-block: 0 4px !important;
+  line-height: 20px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root p:last-child { margin-bottom: 0 !important; }
+html[data-gcv-active] [data-gcv-message][data-gcv-continues] .PostContent-root {
+  border-bottom-left-radius: 4px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-continuation] .PostContent-root {
+  border-top-left-radius: 4px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-mine][data-gcv-continues] .PostContent-root {
+  border-bottom-left-radius: 18px !important;
+  border-bottom-right-radius: 4px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-mine][data-gcv-continuation] .PostContent-root {
+  border-top-left-radius: 18px !important;
+  border-top-right-radius: 4px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-mine][data-gcv-continuation]:not([data-gcv-continues]) .PostContent-root {
+  border-bottom-right-radius: 18px !important;
+}
+
+/* The live toolbar uses 28px icon buttons in a shallow, rounded rectangle.
+   Only actions supported by the forum are shown. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-gcv-active] [data-gcv-message-tools] {
+    gap: 4px;
+    bottom: calc(100% - 1px);
+  }
+  html[data-gcv-active] [data-gcv-message-tools] > .gcv-icon-button,
+  html[data-gcv-active] [data-gcv-message-actions] > .gcv-icon-button {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+  }
+  html[data-gcv-active] [data-gcv-message-actions] {
+    height: 32px;
+    padding: 2px 4px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--gcv-toolbar-surface);
+    box-shadow: none;
+  }
+  html[data-gcv-active] [data-gcv-message-tools] > [data-gcv-proxy-kind="like"] {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--gcv-toolbar-surface);
+    font: 18px/1 Arial, sans-serif;
+  }
+  html[data-gcv-active] [data-gcv-message-tools] [data-gcv-tooltip] {
+    position: relative;
+  }
+  html[data-gcv-active] [data-gcv-message-tools] [data-gcv-tooltip]::before {
+    content: attr(data-gcv-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--gcv-fg);
+    color: var(--gcv-pane);
+    font: 400 12px/16px var(--gcv-font);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 100ms linear;
+  }
+  html[data-gcv-active] [data-gcv-message-tools] [data-gcv-tooltip]:is(:hover,:focus-visible)::before {
+    opacity: 1;
+    transition-delay: 550ms;
+  }
+}
+
+/* Preserve the site's message link and forum details inside the contact card.
+   The extra facts and streak chart expand only when requested. */
+html[data-gcv-active] [data-gcv-profile-card] .MuiTooltip-tooltip > .MuiPaper-root {
+  padding: 12px !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  background: var(--gcv-contact-surface) !important;
+  box-shadow: 0 3px 10px #0004 !important;
+}
+/* The older native-card rules use high-specificity MUI selectors. These
+   markers keep the overrides scoped to the recognized card structure. */
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-layout][data-gcv-profile-layout] {
+  display: grid !important;
+  grid-template-columns: 80px minmax(0, 1fr) !important;
+  grid-template-rows: none !important;
+  grid-auto-rows: auto !important;
+  align-items: start !important;
+  gap: 8px 12px !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-layout] > [data-gcv-profile-avatar][data-gcv-profile-avatar] {
+  grid-area: 1 / 1 / 2 / 2 !important;
+  width: 80px !important;
+  height: 80px !important;
+  align-self: start !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-layout] > [data-gcv-profile-avatar] > :is(img,svg,.UserAvatarWithOnlineIndicator-userAvatar) {
+  width: 80px !important;
+  height: 80px !important;
+  border-radius: 50% !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-layout] > [data-gcv-profile-identity][data-gcv-profile-identity] {
+  grid-area: 1 / 2 / 2 / 3 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  align-self: center !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-identity] h4 {
+  font: 500 16px/24px var(--gcv-font) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-identity] .MuiChip-root {
+  height: 20px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--gcv-muted) !important;
+  font: 400 12px/16px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-layout] > [data-gcv-profile-message][data-gcv-profile-message] {
+  grid-area: 2 / 1 / 3 / -1 !important;
+  justify-self: start !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: var(--gcv-selected) !important;
+  color: var(--gcv-selected-fg) !important;
+  font: 500 14px/20px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-layout] > [data-gcv-profile-details] {
+  grid-area: 3 / 1 / 4 / -1 !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--gcv-fg) 5%, var(--gcv-contact-surface));
+  color: var(--gcv-accent);
+  text-align: start;
+  font: 500 13px/20px var(--gcv-font);
+  cursor: pointer;
+}
+html[data-gcv-active] [data-gcv-profile-card] [data-gcv-profile-details] svg {
+  width: 18px;
+  height: 18px;
+  transform: rotate(-90deg);
+}
+html[data-gcv-active] [data-gcv-profile-card][data-gcv-profile-expanded] [data-gcv-profile-details] svg {
+  transform: rotate(0deg);
+}
+html[data-gcv-active] [data-gcv-profile-card][data-gcv-profile-card] [data-gcv-profile-layout] > :is([data-gcv-profile-facts][data-gcv-profile-facts],[data-gcv-profile-streak][data-gcv-profile-streak]) {
+  display: none !important;
+}
+html[data-gcv-active] [data-gcv-profile-card][data-gcv-profile-expanded] [data-gcv-profile-layout] > [data-gcv-profile-facts][data-gcv-profile-facts] {
+  grid-area: 4 / 1 / 5 / -1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px 12px !important;
+  padding: 8px 0 !important;
+  border-top: 1px solid var(--gcv-line) !important;
+  color: var(--gcv-muted) !important;
+  font: 400 12px/16px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card][data-gcv-profile-expanded] [data-gcv-profile-layout] > [data-gcv-profile-streak][data-gcv-profile-streak] {
+  grid-area: 5 / 1 / 6 / -1 !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  padding: 10px !important;
+  border: 1px solid var(--gcv-line) !important;
+  border-radius: 12px !important;
+  background: var(--gcv-card-inset) !important;
+  color: var(--gcv-fg) !important;
+  box-shadow: none !important;
+}

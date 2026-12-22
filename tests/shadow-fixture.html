@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forum shadow root preview</title>
+  <link rel="stylesheet" href="/src/chat-view.css">
+  <style>
+    body { margin: 0; font: 16px Arial, sans-serif; }
+    main { padding-top: 92px; }
+    .MuiAppBar-root { position: fixed; inset: 0 0 auto; height: 64px; background: white; }
+  </style>
+</head>
+<body>
+  <div id="root"><header class="MuiAppBar-root">Original forum header</header>
+    <main><forum-page></forum-page></main>
+  </div>
+  <script src="/tests/shadow-fixture.js"></script>
+  <script src="/src/chat-view.js"></script>
+</body>
+</html>

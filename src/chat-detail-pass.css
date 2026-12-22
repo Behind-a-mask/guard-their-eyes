@@ -1,0 +1,511 @@
+/* Chat's full-width views. Keep native forum controls and content interactive. */
+html[data-gcv-active][data-gcv-theme="dark"] {
+  --gcv-bg: #1e1f20;
+  --gcv-rail-bg: #1b1b1b;
+  --gcv-home: #1e1f20;
+  --gcv-search-bg: #282a2c;
+  --gcv-compose-bg: #1a1d21;
+  --gcv-action-surface: #282a2c;
+  --gcv-row-hover: #1a1d21;
+  --gcv-list-fg: #a0a2a1;
+  --gcv-line: #444746;
+}
+html[data-gcv-active] {
+  --gcv-card-surface: var(--gcv-surface);
+  --gcv-card-inset: var(--gcv-raised);
+  --gcv-quote-surface: var(--gcv-pane);
+  --gcv-control-hover: var(--gcv-hover);
+}
+html[data-gcv-active][data-gcv-theme="dark"] {
+  --gcv-card-surface: #202124;
+  --gcv-card-inset: #282a2c;
+}
+
+/* The conversation bar meets the app bar and the message frame at its edges. */
+html[data-gcv-active] [data-gcv-layout][data-gcv-view="thread"] {
+  padding-top: var(--gcv-pane-head) !important;
+}
+html[data-gcv-active][data-gcv-thread-search] [data-gcv-layout][data-gcv-view="thread"] {
+  padding-top: calc(var(--gcv-pane-head) + 52px) !important;
+}
+#gcv-shell .gcv-pane-header {
+  top: var(--gcv-top);
+  background: var(--gcv-pane);
+  border-bottom: 1px solid var(--gcv-line);
+  box-shadow: none;
+}
+#gcv-shell .gcv-thread-search {
+  top: calc(var(--gcv-top) + var(--gcv-pane-head));
+}
+html[data-gcv-active] [data-gcv-thread-header] [data-gcv-thread-more] {
+  top: calc(var(--gcv-top) + (var(--gcv-pane-head) - 36px) / 2) !important;
+}
+html[data-gcv-active] [data-gcv-view="thread"] > [data-gcv-content] {
+  border-radius: 0 0 28px 28px !important;
+}
+
+/* Profile cards are native interactive tooltips. Place them beside the
+   trigger, above the app bar, and keep their content usable in small windows. */
+html[data-gcv-active] :has(> [data-gcv-profile-card]) {
+  z-index: 2147483100 !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] {
+  position: fixed !important;
+  inset: auto !important;
+  left: var(--gcv-card-left) !important;
+  top: var(--gcv-card-top) !important;
+  transform: none !important;
+  width: min(336px, calc(100vw - 16px)) !important;
+  max-width: none !important;
+  z-index: 2147483101 !important;
+  pointer-events: auto !important;
+  font-family: var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiTooltip-tooltip {
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  background: transparent !important;
+  color: var(--gcv-fg) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiTooltip-arrow {
+  display: none !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiTooltip-tooltip > .MuiPaper-root {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-height: calc(100dvh - var(--gcv-top) - 16px) !important;
+  overflow: auto !important;
+  padding: 12px !important;
+  border: 1px solid var(--gcv-line) !important;
+  border-radius: 16px !important;
+  background: var(--gcv-card-surface) !important;
+  color: var(--gcv-fg) !important;
+  box-shadow: 0 3px 12px #0004 !important;
+  text-align: start !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] :is(h1,h2,h3,h4,h5,h6,.MuiTypography-root) {
+  color: var(--gcv-fg) !important;
+  font-family: var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] :is(h4,.MuiTypography-h4) {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 500 !important;
+  line-height: 24px !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] :is(.MuiTypography-body2,.MuiTypography-caption) {
+  color: var(--gcv-muted) !important;
+  font-size: 12px !important;
+  line-height: 18px !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .UserAvatarWithOnlineIndicator-root {
+  flex-shrink: 0;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiChip-root {
+  height: 24px !important;
+  border-radius: 12px !important;
+  background: var(--gcv-card-inset) !important;
+  color: var(--gcv-muted) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] :is(.MuiButton-root,.MuiLink-root) {
+  color: var(--gcv-accent) !important;
+  font: 500 14px/20px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiButton-root {
+  border-radius: 20px !important;
+  text-transform: none !important;
+}
+
+/* Incoming messages have a short lower-left corner. Outgoing messages
+   mirror it. Quotes sit inside the bubble without another visible outline. */
+html[data-gcv-active] [data-gcv-message] .PostContent-root {
+  box-sizing: border-box !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  border-radius: 20px 20px 20px 4px !important;
+  box-shadow: none !important;
+  font: 400 14px/20px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-mine] .PostContent-root {
+  border-radius: 20px 20px 4px 20px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root p {
+  margin: 0 0 8px !important;
+  line-height: 20px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root p:last-child {
+  margin-bottom: 0 !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root :is(blockquote,.quoted-message,.QuoteFrame-root) {
+  padding: 8px 10px !important;
+  margin: 0 0 8px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--gcv-quote-surface) !important;
+  box-shadow: none !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root :is(blockquote,.quoted-message,.QuoteFrame-root)
+  :is(blockquote,.quoted-message,.QuoteFrame-root) {
+  border: 1px solid var(--gcv-line) !important;
+  background: var(--gcv-card-inset) !important;
+}
+html[data-gcv-active] [data-gcv-message] [data-gcv-quote-author] {
+  display: flex !important;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px !important;
+  color: var(--gcv-quote-accent) !important;
+  font: 500 12px/16px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-message] :is([data-gcv-author-identity], [data-gcv-author-time]) {
+  line-height: 16px !important;
+}
+
+/* Hover controls use compact circular targets inside a single pill. The
+   forum's Like stays in its own target and still calls the native action. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-actions] {
+    z-index: 5;
+    gap: 2px !important;
+    padding: 2px !important;
+    border-radius: 20px !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-action-kind="like"] {
+    border-radius: 50% !important;
+    margin-right: 4px !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-action]:is(:hover,:focus-visible) {
+    background: var(--gcv-control-hover) !important;
+    color: var(--gcv-fg) !important;
+  }
+  html[data-gcv-active] [data-gcv-message] [data-gcv-action]:focus-visible {
+    outline: 2px solid var(--gcv-accent) !important;
+    outline-offset: 1px;
+  }
+}
+
+/* Chat's list rows have a quiet two-line label and an inset hover surface. */
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row]:is(:hover,:focus-within) {
+  border-radius: 14px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [data-gcv-thread-cell] a,
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-thread-cell][data-gcv-preview]::after {
+  font: 400 14px/20px var(--gcv-font) !important;
+  color: var(--gcv-list-fg) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row]::after {
+  right: 8px;
+  background: var(--gcv-line) !important;
+  opacity: .75;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-list-panel] .rdt_pagination {
+  border: 0 !important;
+  border-top: 1px solid var(--gcv-line) !important;
+  color: var(--gcv-fg) !important;
+  font: 500 12px/16px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] .rdt_pagination button {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  color: var(--gcv-muted) !important;
+  background: transparent !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] .rdt_pagination button:not(:disabled):is(:hover,:focus-visible) {
+  background: var(--gcv-hover) !important;
+  color: var(--gcv-fg) !important;
+}
+
+/* App bar, navigation and the shortcuts rail use Chat-sized targets. */
+#gcv-shell .gcv-top { background: var(--gcv-bg); }
+#gcv-shell .gcv-rail { background: var(--gcv-rail-bg); }
+#gcv-shell .gcv-rail-link {
+  min-height: 28px;
+  border-radius: 16px;
+  font: 400 14px/20px var(--gcv-font);
+}
+#gcv-shell .gcv-rail-link[aria-current] {
+  font-weight: 500;
+  background: var(--gcv-selected);
+  color: var(--gcv-selected-fg);
+}
+#gcv-shell .gcv-group summary {
+  color: var(--gcv-muted);
+  font: 500 12px/20px var(--gcv-font);
+}
+#gcv-shell .gcv-new {
+  background: var(--gcv-search-bg);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px #0003;
+}
+#gcv-shell .gcv-search {
+  border-radius: 28px;
+  background: var(--gcv-search-bg);
+}
+#gcv-shell .gcv-search input {
+  font: 400 16px/24px var(--gcv-font);
+}
+#gcv-shell :is(.gcv-icon-button,.gcv-search-submit,.gcv-tool-link,.gcv-tool-home):focus-visible {
+  outline: 2px solid var(--gcv-accent);
+  outline-offset: 2px;
+}
+#gcv-shell .gcv-tool-link svg {
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--gcv-tool-color) 13%, transparent);
+}
+#gcv-shell .gcv-tool-link:hover svg {
+  background: color-mix(in srgb, var(--gcv-tool-color) 22%, transparent);
+}
+
+/* Page loading uses a thin indeterminate bar. Inline progress indicators
+   remain native so that actions still communicate their own state. */
+html[data-gcv-active] [data-gcv-page-loading] {
+  position: fixed !important;
+  inset: var(--gcv-top) calc(var(--gcv-tool-rail) + var(--gcv-frame-inset)) auto calc(var(--gcv-rail) + 8px) !important;
+  display: block !important;
+  width: auto !important;
+  height: 3px !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  background: color-mix(in srgb, var(--gcv-accent) 25%, transparent) !important;
+  z-index: 2147482999 !important;
+  transform: none !important;
+  animation: none !important;
+}
+html[data-gcv-active] [data-gcv-page-loading] svg { display: none !important; }
+html[data-gcv-active] [data-gcv-page-loading]::before,
+html[data-gcv-active] [data-gcv-page-loading]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--gcv-accent);
+  transform-origin: left center;
+}
+html[data-gcv-active] [data-gcv-page-loading]::before {
+  animation: gcv-progress-primary 1.8s cubic-bezier(.4,0,.6,1) infinite;
+}
+html[data-gcv-active] [data-gcv-page-loading]::after {
+  animation: gcv-progress-secondary 1.8s cubic-bezier(.4,0,.6,1) infinite;
+}
+@keyframes gcv-progress-primary {
+  0% { transform: translateX(-100%) scaleX(.1); }
+  55% { transform: translateX(30%) scaleX(.7); }
+  100% { transform: translateX(100%) scaleX(.1); }
+}
+@keyframes gcv-progress-secondary {
+  0%, 35% { transform: translateX(-100%) scaleX(.1); }
+  75% { transform: translateX(20%) scaleX(.45); }
+  100% { transform: translateX(100%) scaleX(.1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-gcv-active] [data-gcv-page-loading]::before {
+    animation: none !important;
+    transform: scaleX(.35);
+  }
+  html[data-gcv-active] [data-gcv-page-loading]::after { display: none !important; }
+}
+@media (max-width: 780px) {
+  #gcv-shell .gcv-pane-header { border-radius: 16px 16px 0 0; }
+  html[data-gcv-active] [data-gcv-message] .PostContent-root { max-width: 100% !important; }
+}
+
+/* Native participant avatars must still receive hover and focus in lists. */
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-participant-cell] {
+  pointer-events: auto !important;
+  overflow: visible !important;
+}
+
+/* When a thread has no participant image, use Chat's outlined person
+   silhouette on a colored circle. Actual forum avatars take precedence. */
+html[data-gcv-active] [data-gcv-thread-cell]:not([data-gcv-has-avatar])::before {
+  content: "" !important;
+  background-color: var(--gcv-person-bg, #d3e3fd) !important;
+  background-image: var(--gcv-person-icon) !important;
+  background-size: 22px 22px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+html[data-gcv-active] [data-gcv-thread-cell][data-gcv-color="0"] {
+  --gcv-person-bg: #d3e3fd;
+  --gcv-person-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%230b57d0%22%20stroke-width%3D%221.6%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%227.5%22%20r%3D%223.4%22%2F%3E%3Cpath%20d%3D%22M5%2018.2c0-2.4%203-4%207-4s7%201.6%207%204c0%201-3.1%201.7-7%201.7s-7-.7-7-1.7z%22%2F%3E%3C%2Fsvg%3E");
+}
+html[data-gcv-active] [data-gcv-thread-cell][data-gcv-color="1"] {
+  --gcv-person-bg: #d8eeec;
+  --gcv-person-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2300796b%22%20stroke-width%3D%221.6%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%227.5%22%20r%3D%223.4%22%2F%3E%3Cpath%20d%3D%22M5%2018.2c0-2.4%203-4%207-4s7%201.6%207%204c0%201-3.1%201.7-7%201.7s-7-.7-7-1.7z%22%2F%3E%3C%2Fsvg%3E");
+}
+html[data-gcv-active] [data-gcv-thread-cell][data-gcv-color="2"] {
+  --gcv-person-bg: #f7e9be;
+  --gcv-person-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%238d6400%22%20stroke-width%3D%221.6%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%227.5%22%20r%3D%223.4%22%2F%3E%3Cpath%20d%3D%22M5%2018.2c0-2.4%203-4%207-4s7%201.6%207%204c0%201-3.1%201.7-7%201.7s-7-.7-7-1.7z%22%2F%3E%3C%2Fsvg%3E");
+}
+html[data-gcv-active] [data-gcv-thread-cell][data-gcv-color="3"] {
+  --gcv-person-bg: #e8def8;
+  --gcv-person-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%236750a4%22%20stroke-width%3D%221.6%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%227.5%22%20r%3D%223.4%22%2F%3E%3Cpath%20d%3D%22M5%2018.2c0-2.4%203-4%207-4s7%201.6%207%204c0%201-3.1%201.7-7%201.7s-7-.7-7-1.7z%22%2F%3E%3C%2Fsvg%3E");
+}
+html[data-gcv-active] [data-gcv-thread-cell][data-gcv-color="4"] {
+  --gcv-person-bg: #fad9d8;
+  --gcv-person-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23b3261e%22%20stroke-width%3D%221.6%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%227.5%22%20r%3D%223.4%22%2F%3E%3Cpath%20d%3D%22M5%2018.2c0-2.4%203-4%207-4s7%201.6%207%204c0%201-3.1%201.7-7%201.7s-7-.7-7-1.7z%22%2F%3E%3C%2Fsvg%3E");
+}
+html[data-gcv-active] [data-gcv-thread-cell][data-gcv-color="5"] {
+  --gcv-person-bg: #d7eadf;
+  --gcv-person-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%230d652d%22%20stroke-width%3D%221.6%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%227.5%22%20r%3D%223.4%22%2F%3E%3Cpath%20d%3D%22M5%2018.2c0-2.4%203-4%207-4s7%201.6%207%204c0%201-3.1%201.7-7%201.7s-7-.7-7-1.7z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+/* The forum's profile card has a decorative cover and a wide native grid.
+   Reflow its existing content into the compact Chat contact card. */
+html[data-gcv-active] [data-gcv-profile-card] .MuiTooltip-tooltip > .MuiPaper-root > .MuiBox-root:empty {
+  display: none !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiTooltip-tooltip > .MuiPaper-root >
+  .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: 72px minmax(0, 1fr) !important;
+  grid-auto-rows: auto !important;
+  gap: 8px 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding: 4px !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) >
+  .UserAvatarWithOnlineIndicator-root {
+  grid-area: 1 / 1 / 3 / 2 !important;
+  width: 72px !important;
+  height: 72px !important;
+  align-self: center;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) >
+  .UserAvatarWithOnlineIndicator-root > :is(svg,img,.UserAvatarWithOnlineIndicator-userAvatar) {
+  width: 72px !important;
+  height: 72px !important;
+  border-radius: 50% !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) > :nth-child(2) {
+  grid-area: 1 / 2 / 2 / 3 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  align-self: end;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) > :nth-child(3) {
+  grid-area: 3 / 1 / 4 / -1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px 12px !important;
+  padding: 12px 0 4px !important;
+  border-top: 1px solid var(--gcv-line);
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) > .MuiPaper-root {
+  grid-area: 4 / 1 / 5 / -1 !important;
+  width: 100% !important;
+  padding: 10px !important;
+  border: 1px solid var(--gcv-line) !important;
+  border-radius: 12px !important;
+  background: var(--gcv-card-inset) !important;
+  box-shadow: none !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) > .MuiButton-root {
+  grid-area: 2 / 2 / 3 / 3 !important;
+  justify-self: start;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  padding: 4px 12px !important;
+  border: 1px solid var(--gcv-line) !important;
+  border-radius: 18px !important;
+  background: transparent !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) > .MuiButton-root:hover {
+  background: var(--gcv-control-hover) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] :is(.MuiTypography-h6,.MuiTypography-body1) {
+  font-size: 12px !important;
+  line-height: 16px !important;
+  font-weight: 400 !important;
+}
+html[data-gcv-active] #loader[data-gcv-page-loading] > * { display: none !important; }
+
+/* A reply count becomes the thread icon while the message toolbar is open.
+   The native count remains visible below the message at rest. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within)
+    [data-gcv-action-kind="replies"] {
+    --gcv-action-icon: var(--gcv-icon-filter);
+    order: 1;
+    width: 32px !important;
+    min-width: 32px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within)
+    [data-gcv-action-kind="replies"]::after { content: none !important; }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within)
+    [data-gcv-action-kind="like"] {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 32px !important;
+    border-radius: 16px 6px 6px 16px !important;
+  }
+}
+
+html[data-gcv-active] [data-gcv-profile-card] *,
+html[data-gcv-active] [data-gcv-profile-card] {
+  box-sizing: border-box !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiTooltip-tooltip > .MuiPaper-root {
+  overflow-x: hidden !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) > :nth-child(3) {
+  min-width: 0 !important;
+  font: 400 12px/16px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) > :nth-child(2) {
+  max-width: 100% !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiButton-root {
+  display: inline-flex !important;
+  align-items: center;
+  text-decoration: none !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiChip-root {
+  display: inline-flex !important;
+  align-items: center;
+  width: fit-content;
+  padding: 0 8px !important;
+}
+/* Bridge the small gap so the pointer can reach the interactive card. */
+html[data-gcv-active] [data-gcv-profile-card]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+}
+html[data-gcv-active] [data-gcv-profile-card][data-gcv-card-side="right"]::before { left: -8px; }
+html[data-gcv-active] [data-gcv-profile-card][data-gcv-card-side="left"]::before { right: -8px; }
+
+@media (min-width: 781px) {
+  html[data-gcv-active] {
+    --gcv-dock-left: calc(var(--gcv-rail) + 46px);
+    --gcv-dock-right: calc(var(--gcv-tool-rail) + 32px);
+    --gcv-dock-width: calc(100% - var(--gcv-rail) - var(--gcv-tool-rail) - 78px);
+  }
+  html[data-gcv-active] [data-gcv-view="thread"] [data-gcv-page-body] {
+    max-width: none !important;
+    margin-inline: 0 !important;
+    padding: 16px 32px 104px !important;
+  }
+  html[data-gcv-active][data-gcv-details-open] [data-gcv-view="thread"] [data-gcv-page-body] {
+    padding-right: 16px !important;
+  }
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forum layout fixture</title>
+  <link rel="stylesheet" href="/src/chat-view.css">
+  <style>
+    body { margin: 0; font: 15px Arial, sans-serif; }
+    .fixture-layout { display: grid; grid-template-columns: 250px minmax(0,1fr); margin-top: 64px; }
+    .fixture-content { padding: 24px; min-height: 95vh; }
+    .fixture-layout nav { padding: 12px; }
+    .fixture-layout a { margin: 6px; }
+    .fixture-layout table, .rdt_TableRow { width: 100%; }
+    .rdt_TableRow, .rdt_TableHeadRow { display: flex; padding: 12px; }
+    .rdt_TableRow [role="cell"] { padding: 6px; }
+    .MuiChip-root { padding: 3px 8px; background: #eee; }
+  </style>
+</head>
+<body>
+  <header class="MuiAppBar-root">Original forum header</header>
+  <div class="fixture-layout">
+      <div><div><nav>
+        <button type="button">Create New Thread</button>
+        <a href="/forum/threads"><p>Recent Threads</p></a>
+        <a href="/forum/threads?filter=unread"><p>Unread Threads</p></a>
+        <a href="/forum/threads?filter=mine"><p>My Threads</p></a>
+        <a href="/forum/posts"><p>Recent Posts</p></a>
+        <a href="/forum/posts?filter=mine"><p>My Posts</p></a>
+        <a href="/forum/search"><p>Search</p></a>
+        <a href="/forum/categories/example"><p>Example space</p></a>
+        <a href="/forum/categories"><p>All Categories</p></a>
+        <a href="/forum/profile"><p>Profile</p></a>
+      </nav></div></div>
+      <main class="fixture-content" id="fixture-content">
+        <h1>Recent Threads</h1>
+        <div role="table" class="rdt_Table">
+          <div role="rowgroup"><div role="row" class="rdt_TableHeadRow">
+            <div role="columnheader">Threads</div><div role="columnheader">Replies</div>
+          </div></div>
+          <div role="rowgroup">
+            <div role="row" id="row-1" class="rdt_TableRow">
+              <div role="cell" id="cell-Threads-1">
+                <div><a href="/forum/threads/example/sample">Sample conversation</a>
+                  <p class="MuiChip-root">Example space</p></div>
+              </div>
+              <div role="cell" id="cell-Participants-1">+3</div>
+              <div role="cell" id="cell-Replies-1">12</div>
+              <div role="cell" id="cell-Views-1">96</div>
+              <div role="cell" id="cell-Activity-1">1h</div>
+            </div>
+          </div>
+        </div>
+        <section><div><h4>Example author</h4><div class="PostContent-root"><p>Sample message.</p></div>
+          <button type="button">Reply</button></div></section>
+      </main>
+    </div>
+  <script src="/tests/fixture.js"></script>
+  <script src="/src/chat-view.js"></script>
+</body>
+</html>

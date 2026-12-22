@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Guard Their Eyes",
+  "version": "0.14.4",
+  "description": "A local Google Chat-inspired view of the Guard Your Eyes forum.",
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://app.guardyoureyes.com/*"
+      ],
+      "css": [
+        "chat-view.css"
+      ],
+      "js": [
+        "chat-view.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "forum-chat-view@local.invalid",
+      "strict_min_version": "128.0"
+    }
+  }
+}

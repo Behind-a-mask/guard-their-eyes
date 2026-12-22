@@ -1,0 +1,227 @@
+/* Adapted from the MIT-licensed gchat-archive web/styles.css (.msg, .avatar,
+   .meta, .who, .time, .text, .quoted) and Google Chat Takeout HTML Exporter
+   renderer.js (.message-content, .message-sender, .message-time,
+   .quoted-message, .conversation-item). See THIRD_PARTY_NOTICES.md.
+   Selectors and color tokens are adapted to the forum's native elements. */
+
+html[data-gcv-active] [data-gcv-message] {
+  position: relative;
+  padding: 6px 8px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: var(--gcv-fg) !important;
+  scroll-margin-top: calc(var(--gcv-top) + var(--gcv-pane-head) + 12px);
+}
+html[data-gcv-active] [data-gcv-message]:hover {
+  background: var(--gcv-hover) !important;
+}
+html[data-gcv-active] [data-gcv-structured] {
+  display: grid !important;
+  grid-template-columns: 36px minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 2px 10px !important;
+}
+html[data-gcv-active] :is([data-gcv-message-body], [data-gcv-message-meta]) {
+  display: contents !important;
+}
+html[data-gcv-active] [data-gcv-avatar] {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  width: 36px !important;
+  height: 36px !important;
+  margin-top: 2px !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: none !important;
+  border-radius: 50% !important;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  background: var(--gcv-own-bubble);
+  color: var(--gcv-selected-fg);
+}
+html[data-gcv-active] [data-gcv-avatar] :is(img, .MuiAvatar-root) {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  object-fit: cover;
+}
+html[data-gcv-active] [data-gcv-author] {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: baseline !important;
+  gap: 4px 8px !important;
+  min-width: 0 !important;
+}
+html[data-gcv-active] [data-gcv-author] :is(h4, h5, h6) {
+  margin: 0 !important;
+  font: 600 13px/1.4 var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-author] a {
+  color: var(--gcv-fg) !important;
+  text-decoration: none !important;
+}
+html[data-gcv-active] [data-gcv-author] a:hover { text-decoration: underline !important; }
+html[data-gcv-active] [data-gcv-author] :is(small, .MuiTypography-caption) {
+  font: 400 12px/1.4 var(--gcv-font) !important;
+  color: var(--gcv-muted) !important;
+  font-variant-numeric: tabular-nums;
+}
+html[data-gcv-active] [data-gcv-bubble-wrap] {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+}
+html[data-gcv-active] [data-gcv-message-body] > .PostContent-root {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+}
+
+/* The exporter uses rounded message content and a small lower corner.
+   The narrower padding and colors match the live Chat conversation pane. */
+html[data-gcv-active] [data-gcv-message] .PostContent-root {
+  box-sizing: border-box !important;
+  width: fit-content !important;
+  max-width: min(760px, 88%) !important;
+  padding: 8px 12px !important;
+  margin: 4px 0 !important;
+  background-color: var(--gcv-bubble) !important;
+  color: var(--gcv-fg) !important;
+  border: 0 !important;
+  border-radius: 20px 20px 20px 4px !important;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  font: 400 14px/1.5 var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root :is(p, li, span) {
+  color: var(--gcv-fg) !important;
+  font-family: var(--gcv-font) !important;
+  font-size: 14px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root p { margin: 0 0 8px !important; }
+html[data-gcv-active] [data-gcv-message] .PostContent-root p:last-child { margin-bottom: 0 !important; }
+html[data-gcv-active] [data-gcv-message] .PostContent-root a { color: var(--gcv-accent) !important; }
+html[data-gcv-active] [data-gcv-search-current] {
+  outline: 2px solid var(--gcv-accent);
+  outline-offset: 2px;
+  scroll-margin-top: calc(var(--gcv-top) + var(--gcv-pane-head) + 64px);
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root :is(blockquote, .quoted-message) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 5px 0 8px !important;
+  padding: 8px 10px !important;
+  border: 0 !important;
+  border-left: 3px solid var(--gcv-accent) !important;
+  background-color: var(--gcv-surface) !important;
+  border-radius: 0 8px 8px 0 !important;
+  font-size: 12px;
+  color: var(--gcv-muted) !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root :is(img, video) {
+  max-width: 100% !important;
+  height: auto;
+  border-radius: 8px;
+}
+html[data-gcv-active] [data-gcv-message] .MuiDivider-root { display: none !important; }
+html[data-gcv-active] :is([data-gcv-extra], [data-gcv-actions]) {
+  grid-column: 2 !important;
+  min-width: 0 !important;
+  color: var(--gcv-muted) !important;
+  font: 400 12px/1.4 var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-actions] {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  gap: 4px 8px !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-gcv-active] [data-gcv-structured] [data-gcv-actions] {
+    position: absolute !important;
+    top: 0 !important;
+    right: 8px !important;
+    z-index: 2;
+    padding: 2px 6px !important;
+    border-radius: 20px;
+    background: var(--gcv-surface) !important;
+    box-shadow: 0 2px 8px #0003;
+    opacity: 0;
+    pointer-events: none;
+  }
+  html[data-gcv-active] [data-gcv-message]:is(:hover, :focus-within) [data-gcv-actions] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+html[data-gcv-active] [data-gcv-action] {
+  min-width: 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--gcv-muted) !important;
+  font-size: 0 !important;
+}
+html[data-gcv-active] [data-gcv-action]:hover { background: var(--gcv-raised) !important; }
+html[data-gcv-active] [data-gcv-action] :is(.MuiButton-icon, .MuiButton-startIcon, .MuiButton-endIcon) {
+  margin: 0 !important;
+}
+html[data-gcv-active] [data-gcv-mine][data-gcv-structured] {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+html[data-gcv-active] [data-gcv-mine] [data-gcv-avatar] { display: none !important; }
+html[data-gcv-active] [data-gcv-mine] :is([data-gcv-author], [data-gcv-bubble-wrap],
+  [data-gcv-extra], [data-gcv-actions], .PostContent-root) {
+  grid-column: 1 !important;
+  justify-self: end;
+}
+html[data-gcv-active] [data-gcv-mine] [data-gcv-bubble-wrap] { width: 100% !important; }
+html[data-gcv-active] [data-gcv-mine] .PostContent-root {
+  margin-left: auto !important;
+  background-color: var(--gcv-own-bubble) !important;
+  border-radius: 20px 20px 4px 20px !important;
+}
+html[data-gcv-active] [data-gcv-mine] .PostContent-root,
+html[data-gcv-active] [data-gcv-mine] .PostContent-root :is(p, li, span) {
+  color: var(--gcv-selected-fg) !important;
+}
+
+/* Conversation item structure follows the exporter’s title and preview. */
+html[data-gcv-active] [data-gcv-row] { cursor: pointer; }
+html[data-gcv-active] [data-gcv-thread-cell] > :first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+html[data-gcv-active] [data-gcv-thread-cell] .MuiChip-icon { display: none !important; }
+html[data-gcv-active] [data-gcv-thread-cell] .MuiChip-label {
+  padding: 0 !important;
+  font: 400 12px/1.4 var(--gcv-font) !important;
+  color: var(--gcv-muted) !important;
+}
+@media (max-width: 780px) {
+  html[data-gcv-active] [data-gcv-message] .PostContent-root { max-width: 100% !important; }
+  html[data-gcv-active] [data-gcv-structured] {
+    grid-template-columns: 32px minmax(0, 1fr) !important;
+    gap: 2px 8px !important;
+  }
+  html[data-gcv-active] [data-gcv-mine][data-gcv-structured] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  html[data-gcv-active] [data-gcv-avatar],
+  html[data-gcv-active] [data-gcv-avatar] :is(img, .MuiAvatar-root) {
+    width: 32px !important;
+    height: 32px !important;
+  }
+}

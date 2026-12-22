@@ -1,0 +1,376 @@
+/* Component details for the full-width Chat layout. */
+html[data-gcv-active] {
+  --gcv-compose-bg: #f0f4f9;
+  --gcv-new-bg: #e7ebef;
+  --gcv-menu-surface: #fff;
+  --gcv-quote-mark: #74518c;
+}
+html[data-gcv-active][data-gcv-theme="dark"] {
+  --gcv-bg: #1e1f20;
+  --gcv-rail-bg: #1b1b1b;
+  --gcv-home: #202122;
+  --gcv-pane: #111212;
+  --gcv-bubble: #303030;
+  --gcv-compose-bg: #1d2125;
+  --gcv-new-bg: #353739;
+  --gcv-menu-surface: #282a2c;
+  --gcv-quote-mark: #e5c7f5;
+  --gcv-action-surface: #282a2c;
+  --gcv-row-hover: #1e2226;
+}
+
+/* App bar and navigation */
+@media (min-width: 781px) {
+  #gcv-shell .gcv-top {
+    grid-template-columns: 40px 232px minmax(140px, 560px) minmax(0, 1fr) auto;
+    padding-inline: 24px 12px;
+  }
+}
+#gcv-shell .gcv-search { gap: 12px; padding-inline: 16px; }
+#gcv-shell .gcv-search-submit { width: 24px; height: 32px; }
+#gcv-shell .gcv-new {
+  min-width: 130px;
+  justify-content: flex-start;
+  background: var(--gcv-new-bg);
+  box-shadow: 0 1px 2px #0003;
+}
+#gcv-shell .gcv-new:hover { background: var(--gcv-hover); }
+#gcv-shell .gcv-rail-link { gap: 16px; }
+#gcv-shell .gcv-rail-link:has(.gcv-space-avatar) { gap: 14px; }
+#gcv-shell .gcv-group summary { letter-spacing: .1px; }
+#gcv-shell .gcv-rail-link:focus-visible,
+#gcv-shell .gcv-message-action:focus-visible {
+  outline: 2px solid var(--gcv-accent);
+  outline-offset: 2px;
+}
+
+/* Home list. Keep the two text baselines and the trailing time aligned even
+   when titles are long or a hover control appears. */
+#gcv-shell .gcv-list-header { padding-left: 20px; }
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-content] [data-gcv-row] {
+  padding-inline: 20px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [data-gcv-participant-cell] {
+  left: 20px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [data-gcv-thread-cell] {
+  padding-left: 56px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row]::after {
+  left: 76px !important;
+  right: 20px !important;
+  opacity: 1;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row][data-gcv-group-start]:not([data-gcv-group-first])::before {
+  left: 20px !important;
+  color: var(--gcv-fg);
+  font: 500 14px/20px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [id^="cell-Activity-"] {
+  padding-right: 0 !important;
+  text-align: end;
+  white-space: nowrap;
+}
+html[data-gcv-active] [data-gcv-list-tools] { right: 12px; }
+html[data-gcv-active] [data-gcv-list-tools] > :is(a,button) {
+  width: 32px;
+  height: 32px;
+  color: var(--gcv-muted);
+}
+
+/* Messages and quotations */
+html[data-gcv-active] [data-gcv-message][data-gcv-tools-ready] {
+  padding-bottom: 8px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-structured][data-gcv-tools-ready]:has([data-gcv-message-tools]) [data-gcv-actions] {
+  display: none !important;
+}
+html[data-gcv-active] [data-gcv-message] [data-gcv-bubble-wrap] {
+  position: relative;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  font: 400 14px/20px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root > :is(.QuoteFrame-root,blockquote,.quoted-message) {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 18px 18px 8px 8px !important;
+  background: var(--gcv-pane) !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root :is(.QuoteFrame-root,blockquote,.quoted-message)
+  :is(.QuoteFrame-root,blockquote,.quoted-message) {
+  margin: 4px 0 8px !important;
+  padding: 0 0 0 10px !important;
+  border: 0 !important;
+  border-left: 2px solid var(--gcv-quote-mark) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root [data-gcv-quote-author] {
+  color: var(--gcv-fg) !important;
+  margin-bottom: 4px !important;
+}
+html[data-gcv-active] [data-gcv-message] [data-gcv-quote-author]::before {
+  background: var(--gcv-quote-mark) !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root p {
+  margin: 0 0 8px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root p:last-child { margin-bottom: 0 !important; }
+html[data-gcv-active] [data-gcv-message] [data-gcv-author-line] {
+  gap: 0 8px !important;
+}
+html[data-gcv-active] [data-gcv-message] [data-gcv-author-identity] {
+  font: 500 14px/20px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-message] [data-gcv-author-time] {
+  font: 400 12px/20px var(--gcv-font) !important;
+}
+
+/* The reaction target and action capsule are independent surfaces. They
+   appear only over the message, and stay available while a menu has focus. */
+html[data-gcv-active] [data-gcv-message-tools] {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  left: 8px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms linear;
+}
+html[data-gcv-active] [data-gcv-message-tools],
+html[data-gcv-active] [data-gcv-message-tools] *,
+html[data-gcv-active] [data-gcv-message-reply] {
+  box-sizing: border-box;
+}
+html[data-gcv-active] [data-gcv-mine] [data-gcv-message-tools] {
+  left: auto;
+  right: 8px;
+  flex-direction: row-reverse;
+}
+html[data-gcv-active] [data-gcv-message-tools]::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 5px;
+}
+html[data-gcv-active] [data-gcv-bubble-wrap]:has(> .PostContent-root:hover, > .PostContent-root:focus-within,
+  > [data-gcv-message-tools]:hover, > [data-gcv-message-tools]:focus-within) > [data-gcv-message-tools] {
+  opacity: 1;
+  pointer-events: auto;
+}
+html[data-gcv-active] [data-gcv-message-actions] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 2px 4px;
+  border: 1px solid var(--gcv-line);
+  border-radius: 20px;
+  background: var(--gcv-action-surface);
+  box-shadow: 0 1px 3px #0003;
+}
+html[data-gcv-active] [data-gcv-message-tools] > .gcv-icon-button,
+html[data-gcv-active] [data-gcv-message-actions] > .gcv-icon-button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gcv-muted);
+  cursor: pointer;
+}
+html[data-gcv-active] [data-gcv-message-tools] .gcv-icon-button svg {
+  width: 20px;
+  height: 20px;
+}
+html[data-gcv-active] [data-gcv-message-tools] [data-gcv-proxy-kind="like"] {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--gcv-line);
+  background: var(--gcv-action-surface);
+  box-shadow: 0 1px 3px #0003;
+  font: 18px/1 Arial, sans-serif;
+}
+html[data-gcv-active] [data-gcv-message-tools] > .gcv-icon-button:is(:hover,:focus-visible),
+html[data-gcv-active] [data-gcv-message-actions] > .gcv-icon-button:is(:hover,:focus-visible),
+html[data-gcv-active] [data-gcv-message-tools] [aria-pressed="true"] {
+  background: var(--gcv-hover);
+}
+html[data-gcv-active] [data-gcv-message-tools] button:disabled { opacity: .45; cursor: default; }
+html[data-gcv-active] [data-gcv-message-menu] {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--gcv-line);
+  border-radius: 12px;
+  background: var(--gcv-menu-surface);
+  box-shadow: 0 3px 10px #0003;
+}
+html[data-gcv-active] [data-gcv-message-menu][data-gcv-menu-up] {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+html[data-gcv-active] [data-gcv-message-menu][hidden] { display: none !important; }
+html[data-gcv-active] [data-gcv-message-menu] button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--gcv-fg);
+  text-align: start;
+  font: 400 14px/20px var(--gcv-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+html[data-gcv-active] [data-gcv-message-menu] button:is(:hover,:focus-visible) { background: var(--gcv-hover); }
+html[data-gcv-active] [data-gcv-message-menu] svg { width: 20px; height: 20px; color: var(--gcv-muted); }
+html[data-gcv-active] [data-gcv-message-reply] {
+  grid-column: 2 !important;
+  grid-row: 4 !important;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 4px 0 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--gcv-accent);
+  font: 500 12px/16px var(--gcv-font);
+  cursor: pointer;
+}
+html[data-gcv-active] [data-gcv-message-reply] svg { width: 16px; height: 16px; }
+html[data-gcv-active] [data-gcv-mine] [data-gcv-message-reply] {
+  grid-column: 1 !important;
+  justify-self: end;
+}
+html[data-gcv-active] [data-gcv-message-reply]:hover { background: var(--gcv-hover); }
+@media (hover: none), (pointer: coarse) {
+  html[data-gcv-active] [data-gcv-message-tools] {
+    position: static;
+    width: fit-content;
+    margin-top: 4px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  html[data-gcv-active] [data-gcv-mine] [data-gcv-message-tools] { margin-left: auto; }
+  html[data-gcv-active] [data-gcv-message-tools]::after { content: none; }
+}
+
+/* Reaction summaries keep a compact pill and expose names on hover or focus. */
+html[data-gcv-active] [data-gcv-message] [data-gcv-reactions] {
+  min-height: 26px;
+  padding: 3px 8px !important;
+  border: 1px solid var(--gcv-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gcv-fg) !important;
+}
+html[data-gcv-active] [data-gcv-message] [data-gcv-reactions][data-gcv-reacted] {
+  border-color: var(--gcv-accent);
+  background: color-mix(in srgb, var(--gcv-accent) 12%, transparent);
+}
+
+/* Profile cards and the compact reply dock */
+html[data-gcv-active] [data-gcv-profile-card] .MuiTooltip-tooltip > .MuiPaper-root {
+  padding: 16px !important;
+  border-radius: 16px !important;
+  background: var(--gcv-menu-surface) !important;
+  box-shadow: 0 4px 12px #0004 !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] :is(h4,.MuiTypography-h4) {
+  font: 500 20px/26px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-profile-card] .MuiBox-root:not([data-gcv-profile-layout]):has(> .UserAvatarWithOnlineIndicator-root) > .MuiPaper-root {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 4px 0 !important;
+}
+#gcv-shell .gcv-compose-input {
+  height: 64px;
+  border-radius: 32px;
+  background: var(--gcv-compose-bg);
+  padding-right: 12px;
+}
+#gcv-shell .gcv-launch-tool { width: 34px; height: 34px; }
+#gcv-shell .gcv-launch-tool svg { width: 20px; height: 20px; }
+#gcv-shell .gcv-launch-add { background: var(--gcv-selected); }
+#gcv-shell .gcv-launch-add:hover { background: var(--gcv-own-bubble); }
+@media (min-width: 781px) {
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]) {
+    position: relative !important;
+    isolation: isolate;
+    border-radius: 32px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded])::before {
+    content: "";
+    position: absolute;
+    inset: 0 70px 0 0;
+    z-index: -1;
+    border-radius: 32px;
+    background: var(--gcv-compose-bg);
+    pointer-events: none;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]) .ExpandableModal-footer {
+    padding: 8px 0 !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]) .ExpandableModal-content {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]) [data-gcv-compose-send] {
+    width: 38px !important;
+    height: 48px !important;
+    border-radius: 6px 16px 16px 6px !important;
+    background: var(--gcv-compose-bg) !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]) .tiptap {
+    font: 400 14px/20px var(--gcv-font) !important;
+  }
+  html[data-gcv-active][data-gcv-tools-open] [data-gcv-composer]:not([data-gcv-expanded]) [data-gcv-editor-toolbar] {
+    gap: 4px !important;
+    padding: 4px 0 !important;
+    border: 0 !important;
+  }
+}
+
+/* Let the destination settle into place without retaining a transformed
+   containing block for fixed tooltips and the reply dock. */
+@keyframes gcv-screen-enter {
+  from { opacity: .4; transform: translateX(var(--gcv-screen-offset, 0px)); }
+  to { opacity: 1; transform: none; }
+}
+html[data-gcv-active] [data-gcv-content][data-gcv-enter="forward"] { --gcv-screen-offset: 12px; }
+html[data-gcv-active] [data-gcv-content][data-gcv-enter="back"] { --gcv-screen-offset: -12px; }
+html[data-gcv-active] [data-gcv-content][data-gcv-enter] {
+  animation: gcv-screen-enter 220ms cubic-bezier(.2,0,0,1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-gcv-active] [data-gcv-message-tools] { transition: none; }
+  html[data-gcv-active] [data-gcv-content][data-gcv-enter] { animation: none !important; }
+}

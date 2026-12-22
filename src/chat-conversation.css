@@ -1,0 +1,299 @@
+/* Full-width Chat measurements. Keep native links and controls interactive. */
+html[data-gcv-active] {
+  --gcv-list-fg: var(--gcv-muted);
+  --gcv-row-hover: #f1f3f4;
+}
+html[data-gcv-active][data-gcv-theme="dark"] {
+  --gcv-list-fg: var(--gcv-muted);
+  --gcv-row-hover: #1e2226;
+}
+
+/* Home rows span their group. Text is two real lines, aligned with the
+   avatar and a separate trailing time column. */
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-content] [data-gcv-row] {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 60px !important;
+  margin: 0 !important;
+  padding: 8px 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--gcv-pane) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-content] [data-gcv-row][data-gcv-group-start]:not([data-gcv-group-first]) {
+  margin-top: 40px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-content] [data-gcv-row][data-gcv-group-start] {
+  border-radius: 16px 16px 0 0 !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-content] [data-gcv-row][data-gcv-group-end] {
+  border-radius: 0 0 16px 16px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-content] [data-gcv-row][data-gcv-group-start][data-gcv-group-end] {
+  border-radius: 16px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-content] [data-gcv-row]:is(:hover,:focus-within) {
+  background: var(--gcv-pane) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] {
+  isolation: isolate;
+}
+html[data-gcv-active] [data-gcv-row-highlight] {
+  position: absolute;
+  inset: 3px 8px;
+  z-index: -1;
+  border-radius: 16px;
+  background: var(--gcv-row-hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms linear;
+}
+html[data-gcv-active] [data-gcv-row]:is(:hover,:focus-within) > [data-gcv-row-highlight] {
+  opacity: 1;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row][data-gcv-list-first] {
+  border-top-left-radius: 16px !important;
+  border-top-right-radius: 16px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row][data-gcv-list-last] {
+  border-bottom-left-radius: 16px !important;
+  border-bottom-right-radius: 16px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row]::after {
+  left: 72px !important;
+  right: 16px !important;
+  background: var(--gcv-separator) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row][data-gcv-group-end]::after {
+  content: none !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row]:is(:hover,:focus-within)::after,
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row]:has(+ [data-gcv-row]:is(:hover,:focus-within))::after {
+  content: none !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row][data-gcv-group-start]:not([data-gcv-group-first])::before {
+  left: 16px !important;
+  top: -32px !important;
+  font: 500 14px/20px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [data-gcv-participant-cell] {
+  left: 16px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [data-gcv-thread-cell] {
+  min-width: 0 !important;
+  min-height: 40px !important;
+  padding: 0 0 0 56px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-thread-cell][data-gcv-list-ready] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-thread-cell][data-gcv-list-ready] > :first-child {
+  position: static !important;
+  top: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: 20px !important;
+  margin: 0 !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-thread-cell][data-gcv-list-ready] a {
+  color: var(--gcv-list-fg) !important;
+  font: 400 14px/20px var(--gcv-font) !important;
+  text-decoration: none !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-thread-cell][data-gcv-list-ready] a:focus-visible {
+  outline: 2px solid var(--gcv-accent) !important;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-thread-cell][data-gcv-list-ready]::after,
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-thread-cell][data-gcv-list-ready] .MuiChip-root {
+  display: none !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-list-preview] {
+  display: block !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  color: var(--gcv-list-fg) !important;
+  font: 400 14px/20px var(--gcv-font) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [id^="cell-Activity-"],
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [id^="cell-Activity-"] :is(p,span,time) {
+  color: var(--gcv-list-fg) !important;
+  font: 400 12px/16px var(--gcv-font) !important;
+}
+/* Pagination belongs below the list, without the forum's bright rule. */
+html[data-gcv-active] [data-gcv-thread-list] [data-gcv-list-panel] .rdt_pagination {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 48px !important;
+  margin: 8px 0 0 !important;
+  padding: 4px 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Chat rounds a standalone message on all four corners, regardless of
+   length. Only adjacent messages from the same sender tighten a corner. */
+html[data-gcv-active] [data-gcv-message] .PostContent-root,
+html[data-gcv-active] [data-gcv-message][data-gcv-mine] .PostContent-root {
+  padding: 8px 12px !important;
+  border-radius: 20px !important;
+  font: 400 14px/20px var(--gcv-font) !important;
+  margin-top: 0 !important;
+  margin-bottom: 2px !important;
+}
+#gcv-shell .gcv-pane-avatar:has(img) {
+  overflow: hidden;
+  background: transparent;
+}
+#gcv-shell .gcv-pane-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root :is(p,li,span) {
+  font-family: var(--gcv-font) !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-continues] .PostContent-root {
+  border-radius: 20px 20px 20px 4px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-continuation] .PostContent-root {
+  border-radius: 4px 20px 20px 4px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-continuation]:not([data-gcv-continues]) .PostContent-root {
+  border-radius: 4px 20px 20px 20px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-mine][data-gcv-continues] .PostContent-root {
+  border-radius: 20px 20px 4px 20px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-mine][data-gcv-continuation] .PostContent-root {
+  border-radius: 20px 4px 4px 20px !important;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-mine][data-gcv-continuation]:not([data-gcv-continues]) .PostContent-root {
+  border-radius: 20px 4px 20px 20px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root :is(.QuoteFrame-root,blockquote,.quoted-message) {
+  margin: 0 0 8px !important;
+  padding: 8px 10px !important;
+  border: 0 !important;
+  border-radius: 18px 18px 8px 8px !important;
+  background: var(--gcv-pane) !important;
+}
+html[data-gcv-active] [data-gcv-message] .QuoteFrame-head {
+  margin-bottom: 4px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root > :is(.QuoteFrame-root,blockquote,.quoted-message):first-child {
+  margin: -6px -10px 8px !important;
+}
+html[data-gcv-active] [data-gcv-message] .PostContent-root [data-gcv-quote-author] {
+  font-size: 0 !important;
+  line-height: 16px !important;
+}
+
+/* Chat's hover toolbar is 36px tall with a separate reaction button.
+   Keep the site's actual buttons and their handlers. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-gcv-active] [data-gcv-message]:has([data-gcv-action-kind="replies"]) {
+    padding-bottom: 24px !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-actions],
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-actions]:has([data-gcv-action-kind="like"]) {
+    grid-area: 2 / 2 / 3 / 3 !important;
+    top: auto !important;
+    bottom: calc(100% - 2px) !important;
+    left: 8px !important;
+    right: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 0 !important;
+    padding: 2px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    isolation: isolate;
+    z-index: 8 !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-mine][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-actions],
+  html[data-gcv-active] [data-gcv-message][data-gcv-mine][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-actions]:has([data-gcv-action-kind="like"]) {
+    grid-area: 2 / 1 / 3 / 2 !important;
+    left: auto !important;
+    right: 8px !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-actions]:not(:has([data-gcv-action-kind="like"])) {
+    background: var(--gcv-action-surface) !important;
+    box-shadow: 0 1px 3px #0003 !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-actions]:has([data-gcv-action-kind="like"])::before {
+    inset: 0 0 0 38px !important;
+    border: 0 !important;
+    border-radius: 20px !important;
+    background: var(--gcv-action-surface) !important;
+    box-shadow: 0 1px 3px #0003 !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-action] {
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-action-kind="like"] {
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    margin-right: 4px !important;
+    border-radius: 50% !important;
+    background: var(--gcv-action-surface) !important;
+    box-shadow: 0 1px 3px #0003 !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-action]:is(:hover,:focus-visible) {
+    background: var(--gcv-control-hover) !important;
+  }
+  html[data-gcv-active] [data-gcv-message][data-gcv-structured]:is(:hover,:focus-within) [data-gcv-action-kind="replies"] {
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 8px !important;
+    border-radius: 16px !important;
+  }
+}
+
+/* Keep fixed headers and composers out of transformed containing blocks. */
+@keyframes gcv-view-in {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+@keyframes gcv-title-in {
+  from { opacity: .4; transform: translateX(var(--gcv-enter-x, 0px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+html[data-gcv-active] [data-gcv-content][data-gcv-enter] {
+  animation: gcv-view-in 190ms cubic-bezier(.2,0,0,1) both;
+}
+#gcv-shell[data-gcv-enter="forward"] { --gcv-enter-x: 10px; }
+#gcv-shell[data-gcv-enter="back"] { --gcv-enter-x: -10px; }
+#gcv-shell[data-gcv-enter] :is(.gcv-pane-title,.gcv-list-heading) {
+  animation: gcv-title-in 190ms cubic-bezier(.2,0,0,1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-gcv-active] [data-gcv-row-highlight] { transition: none; }
+  html[data-gcv-active] [data-gcv-content][data-gcv-enter],
+  #gcv-shell[data-gcv-enter] :is(.gcv-pane-title,.gcv-list-heading) {
+    animation: none !important;
+  }
+}

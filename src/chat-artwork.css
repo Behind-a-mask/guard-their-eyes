@@ -1,0 +1,38 @@
+/* Chat's rendered 2026 lockup and Workspace side-panel artwork. */
+#gcv-shell .gcv-brand { gap: 0; }
+#gcv-shell .gcv-brand .gcv-chat-lockup {
+  display: block;
+  width: 95px;
+  height: 40px;
+  flex: none;
+}
+#gcv-shell .gcv-chat-lockup img {
+  display: none;
+  width: 95px;
+  height: 40px;
+  max-width: none;
+}
+html[data-gcv-active][data-gcv-theme="light"] #gcv-shell .gcv-chat-lockup-light,
+html[data-gcv-active][data-gcv-theme="dark"] #gcv-shell .gcv-chat-lockup-dark {
+  display: block;
+}
+#gcv-shell .gcv-top :is(.gcv-icon-button, .gcv-search-submit) svg {
+  width: 24px;
+  height: 24px;
+}
+#gcv-shell .gcv-new svg { width: 24px; height: 24px; }
+#gcv-shell .gcv-workspace-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  object-fit: contain;
+}
+#gcv-shell .gcv-tool-rail[data-collapsed] .gcv-tool-link { display: none; }
+#gcv-shell .gcv-tool-home { background: transparent; }
+#gcv-shell .gcv-tool-rail[data-collapsed] .gcv-tool-home svg { transform: rotate(180deg); }
+@media (max-width: 460px) {
+  #gcv-shell .gcv-brand .gcv-chat-lockup { width: 40px; overflow: hidden; }
+}

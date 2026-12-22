@@ -1,0 +1,65 @@
+/* Floating controls should never become the browser's scroll anchor. */
+html[data-gcv-active] :is(#gcv-shell, [data-gcv-message-tools], [data-gcv-profile-card],
+  [data-gcv-composer-position]) {
+  overflow-anchor: none;
+}
+
+/* The forum can insert a draft-status box between the editor and send controls.
+   Keep that status accessible without allowing it to size the send column. */
+@media (min-width: 781px) {
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]):has([data-gcv-compose-send]) {
+    grid-template-columns: minmax(0, 1fr) max-content !important;
+    grid-template-rows: auto !important;
+    align-items: end !important;
+    gap: 0 48px !important;
+    height: auto !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]):has([data-gcv-compose-send]) .ExpandableModal-content {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]):has([data-gcv-compose-send]) .ExpandableModal-footer {
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    min-height: 64px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]) [data-gcv-compose-controls] {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    width: max-content !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]) [data-gcv-compose-status] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+  html[data-gcv-active] [data-gcv-composer]:not([data-gcv-expanded]) [data-gcv-compose-send] {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    height: 48px !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Profile cards can open as avatars pass under the pointer. Wait until the
+   scroll settles before measuring or displaying the card. */
+html[data-gcv-active] [data-gcv-scroll-hidden] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

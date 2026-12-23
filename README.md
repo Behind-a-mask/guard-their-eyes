@@ -75,3 +75,7 @@ Version 0.14.7 starts styling at document start. Native CSS covers newly mounted
 [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 For development, see [project architecture](CLAUDE.md), [tasks](TASKS.md), and [current status](STATUS.md).
+
+## License
+
+Guard Their Eyes is licensed under the GNU General Public License v3.0 only. See [LICENSE](LICENSE). Third-party components retain their respective licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

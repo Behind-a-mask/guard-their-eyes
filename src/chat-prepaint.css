@@ -1,0 +1,365 @@
+/* Match the conversation surface while the forum is mounting a post.
+   These native selectors work before the per-post controls are decorated. */
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) {
+  display: grid !important;
+  grid-template-areas: none !important;
+  grid-template-columns: 32px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto auto !important;
+  gap: 0 16px !important;
+  align-items: start !important;
+  position: relative;
+  padding: 4px 0 8px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--gcv-fg) !important;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) > :first-child {
+  grid-area: 2 / 1 / auto / auto !important;
+  width: 32px !important;
+  height: 32px !important;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) > :nth-child(2) {
+  grid-area: 1 / 2 / auto / auto !important;
+  padding-left: 12px !important;
+  min-width: 0 !important;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) > :nth-child(3) {
+  grid-area: 2 / 2 / auto / auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) .PostContent-root {
+  box-sizing: border-box !important;
+  width: fit-content !important;
+  max-width: 86% !important;
+  margin: 0 0 2px !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: var(--gcv-bubble) !important;
+  color: var(--gcv-fg) !important;
+  font: 400 14px/20px var(--gcv-font) !important;
+  overflow-wrap: anywhere;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) .PostContent-root :is(p, li, span) {
+  font-family: var(--gcv-font) !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) .PostContent-root p {
+  margin: 0 0 4px !important;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) .PostContent-root p:last-child {
+  margin-bottom: 0 !important;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) .PostContent-root:has(> :is(.QuoteFrame-root,blockquote,.quoted-message):first-child) {
+  padding: 4px 4px 8px !important;
+}
+html[data-gcv-active] .PostRow-root:not([data-gcv-message]) .PostContent-root > :is(.QuoteFrame-root,blockquote,.quoted-message):first-child {
+  margin: 0 0 6px !important;
+  padding: 8px 10px !important;
+  border: 0 !important;
+  border-radius: 14px 14px 8px 8px !important;
+  background: var(--gcv-pane) !important;
+}
+
+html[data-gcv-active] [data-gcv-thread-list] [role="row"][id^="row-"]:not([data-gcv-row]) {
+  position: relative;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) max-content !important;
+  grid-template-rows: auto auto !important;
+  align-items: center !important;
+  gap: 0 12px !important;
+  width: 100% !important;
+  min-height: 60px !important;
+  margin: 0 !important;
+  padding: 8px 20px !important;
+  border: 0 !important;
+  background: var(--gcv-pane) !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [role="row"][id^="row-"]:not([data-gcv-row]) [id^="cell-Threads-"] {
+  grid-area: 1 / 1 / span 2 / auto !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  padding: 0 0 0 56px !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [role="row"][id^="row-"]:not([data-gcv-row]) a {
+  color: var(--gcv-list-fg) !important;
+  font: 400 14px/20px var(--gcv-font) !important;
+  text-decoration: none !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [role="row"][id^="row-"]:not([data-gcv-row]) :is([id^="cell-Replies-"], [id^="cell-Views-"]) {
+  display: none !important;
+}
+html[data-gcv-active] [data-gcv-thread-list] [role="row"][id^="row-"]:not([data-gcv-row]) [id^="cell-Activity-"] {
+  grid-area: 1 / 2 / auto / auto !important;
+  text-align: end !important;
+  color: var(--gcv-list-fg) !important;
+  font: 400 12px/16px var(--gcv-font) !important;
+}
+@media (max-width: 780px) {
+  html[data-gcv-active] .PostRow-root:not([data-gcv-message]) { gap: 0 8px !important; }
+  html[data-gcv-active] .PostRow-root:not([data-gcv-message]) .PostContent-root { max-width: 95% !important; }
+}
+
+/* Reaction controls mirror the forum's native like state. */
+html[data-gcv-active] [data-gcv-message][data-gcv-structured]:has(> [data-gcv-reaction-bar]) [data-gcv-reactions] {
+  display: none !important;
+}
+html[data-gcv-active] [data-gcv-message] > [data-gcv-reaction-bar] {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  margin: 4px 0 0;
+}
+html[data-gcv-active] [data-gcv-message][data-gcv-mine] > [data-gcv-reaction-bar] {
+  grid-column: 1 !important;
+  justify-self: end;
+}
+html[data-gcv-active] .gcv-reaction-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid var(--gcv-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gcv-fg);
+  font: 500 12px/16px var(--gcv-font);
+  cursor: pointer;
+}
+html[data-gcv-active] .gcv-reaction-toggle[aria-pressed="true"],
+html[data-gcv-active] [data-gcv-message-tools] [data-gcv-proxy-kind="like"][aria-pressed="true"] {
+  border-color: var(--gcv-accent) !important;
+  color: var(--gcv-accent);
+  box-shadow: inset 0 0 0 1px var(--gcv-accent);
+}
+html[data-gcv-active] .gcv-reaction-toggle:hover:not(:disabled) {
+  background: var(--gcv-hover);
+}
+html[data-gcv-active] .gcv-reaction-toggle:focus-visible {
+  outline: 2px solid var(--gcv-accent);
+  outline-offset: 2px;
+}
+html[data-gcv-active] .gcv-reaction-toggle:disabled { cursor: default; opacity: .65; }
+html[data-gcv-active] .gcv-reaction-emoji { font: 16px/18px Arial, sans-serif; }
+#gcv-shell .gcv-direct-unread {
+  margin-left: auto;
+  color: var(--gcv-accent);
+  font: 500 12px/16px var(--gcv-font);
+}
+#gcv-shell .gcv-direct-retry {
+  border: 0;
+  background: transparent;
+  color: var(--gcv-accent);
+  padding: 8px 16px;
+  cursor: pointer;
+  font: 400 14px/20px var(--gcv-font);
+}
+
+/* Keep the site's glyphs and use Chat's unboxed app rail and menu surfaces. */
+#gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="teal"] {
+  --gcv-native-fg: #16766f;
+}
+#gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="blue"] {
+  --gcv-native-fg: #4166b7;
+}
+#gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="sky"] {
+  --gcv-native-fg: #176b9f;
+}
+#gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="purple"] {
+  --gcv-native-fg: #76539d;
+}
+#gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="yellow"] {
+  --gcv-native-fg: #956900;
+}
+#gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="neutral"] {
+  --gcv-native-fg: #56616b;
+}
+html[data-gcv-active][data-gcv-theme="dark"] #gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="teal"] {
+  --gcv-native-fg: #80cbc4;
+}
+html[data-gcv-active][data-gcv-theme="dark"] #gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="blue"] {
+  --gcv-native-fg: #91b4ff;
+}
+html[data-gcv-active][data-gcv-theme="dark"] #gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="sky"] {
+  --gcv-native-fg: #83c7f5;
+}
+html[data-gcv-active][data-gcv-theme="dark"] #gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="purple"] {
+  --gcv-native-fg: #c5a8ed;
+}
+html[data-gcv-active][data-gcv-theme="dark"] #gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="yellow"] {
+  --gcv-native-fg: #f3c45c;
+}
+html[data-gcv-active][data-gcv-theme="dark"] #gcv-shell :is(.gcv-tool-link, .gcv-tools-item)[data-color="neutral"] {
+  --gcv-native-fg: #bbc3cc;
+}
+#gcv-shell .gcv-native-app-icon {
+  display: grid; place-items: center; flex: none;
+  color: var(--gcv-native-fg); background: transparent;
+  border-radius: 0; width: 24px; height: 24px;
+}
+#gcv-shell :is(.gcv-tool-link, .gcv-tools-item) .gcv-native-app-icon svg {
+  display: block; width: 24px; height: 24px; padding: 0;
+  color: inherit; background: transparent; border-radius: 0;
+}
+#gcv-shell .gcv-tools-popover {
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 12px;
+}
+#gcv-shell .gcv-tools-item {
+  min-height: 72px; padding: 8px 4px; gap: 8px;
+  background: transparent; color: var(--gcv-fg);
+}
+#gcv-shell .gcv-tools-item .gcv-native-app-icon,
+#gcv-shell .gcv-tools-item .gcv-native-app-icon svg { width: 28px; height: 28px; }
+#gcv-shell .gcv-tools-item:is(:hover, :focus-visible) { background: var(--gcv-hover); }
+#gcv-shell .gcv-tool-link { border-radius: 50%; }
+#gcv-shell .gcv-direct-error {
+  display: block; padding: 0 16px 8px; color: var(--gcv-muted);
+  font: 400 11px/16px var(--gcv-font);
+}
+
+/* Keep the native GYE conversation inside the Chat pane. */
+#gcv-shell .gcv-direct-pane {
+  position: fixed;
+  z-index: 2147483002;
+  top: calc(var(--gcv-top) + 8px);
+  right: calc(var(--gcv-tool-rail, 0px) + var(--gcv-frame-inset, 0px));
+  bottom: 12px;
+  left: calc(var(--gcv-rail) + 8px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--gcv-pane);
+  color: var(--gcv-fg);
+}
+#gcv-shell .gcv-direct-pane-header {
+  display: flex;
+  flex: 0 0 var(--gcv-pane-head);
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--gcv-line);
+}
+#gcv-shell .gcv-direct-pane-header .gcv-pane-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--gcv-own-bubble);
+  color: var(--gcv-selected-fg);
+  font: 400 16px/20px var(--gcv-font);
+}
+#gcv-shell .gcv-direct-pane-header .gcv-pane-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#gcv-shell .gcv-direct-pane-header .gcv-icon-button { width: 36px; height: 36px; }
+#gcv-shell .gcv-direct-pane-header .gcv-icon-button:hover { background: var(--gcv-hover); }
+#gcv-shell .gcv-direct-pane-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 22px/28px var(--gcv-font);
+}
+#gcv-shell .gcv-direct-pane-body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+#gcv-shell .gcv-direct-pane-status,
+#gcv-shell .gcv-direct-pane-fallback {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: var(--gcv-surface);
+  color: var(--gcv-muted);
+  font: 400 14px/20px var(--gcv-font);
+  white-space: nowrap;
+}
+#gcv-shell .gcv-direct-pane-status { top: 42%; }
+#gcv-shell .gcv-direct-pane-fallback { top: calc(42% + 40px); color: var(--gcv-accent); }
+#gcv-shell .gcv-direct-pane chat-full-page {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+}
+#gcv-shell:has(.gcv-direct-pane:not([hidden])) .gcv-top { z-index: 2147483005; }
+@media (max-width: 780px) {
+  #gcv-shell .gcv-direct-pane {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 18px 18px 0 0;
+  }
+  html[data-gcv-open] #gcv-shell .gcv-scrim { z-index: 2147483003 !important; }
+  html[data-gcv-open] #gcv-shell .gcv-rail { z-index: 2147483004 !important; }
+}
+
+/* The direct-message actions use the same capsule as the thread actions. */
+#gcv-shell .gcv-direct-tools {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  box-sizing: border-box;
+}
+#gcv-shell .gcv-direct-tool-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 2px 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--gcv-line);
+  border-radius: 20px;
+  background: var(--gcv-action-surface);
+  box-shadow: 0 1px 3px #0003;
+}
+#gcv-shell .gcv-direct-tools[hidden],
+#gcv-shell .gcv-direct-tools > button[hidden] { display: none !important; }
+#gcv-shell .gcv-direct-tools button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gcv-muted);
+  cursor: pointer;
+}
+#gcv-shell .gcv-direct-tools > button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--gcv-line);
+  background: var(--gcv-action-surface);
+  box-shadow: 0 1px 3px #0003;
+}
+#gcv-shell .gcv-direct-tools button svg { width: 20px; height: 20px; }
+#gcv-shell .gcv-direct-tools button:is(:hover, :focus-visible) { background: var(--gcv-hover); }
+#gcv-shell .gcv-direct-tools button:focus-visible { outline: 2px solid var(--gcv-accent); }

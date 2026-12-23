@@ -1,0 +1,185 @@
+/* Scoped to the native conversation's shadow root. */
+:host {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  background: var(--gcv-pane) !important;
+  color: var(--gcv-fg) !important;
+  font-family: var(--gcv-font) !important;
+}
+.DesktopLayout-root, .DesktopLayout-mainArea, .ViewLayout-middleArea {
+  background: var(--gcv-pane) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}
+.DesktopLayout-root { width: 100% !important; height: 100% !important; }
+.DesktopLayout-mainArea > .MuiBox-root { background: var(--gcv-pane) !important; }
+.DesktopLayout-leftSidebar, .DesktopLayout-rightSidebar, .ViewLayout-topArea { display: none !important; }
+.DesktopLayout-mainArea { flex: 1 1 100% !important; width: 100% !important; height: 100% !important; }
+.MuiTypography-root, .ProseMirror { font-family: var(--gcv-font) !important; }
+.MuiPaper-root, .MuiMenu-paper, .MuiPopover-paper {
+  background-color: var(--gcv-surface) !important;
+  color: var(--gcv-fg) !important;
+}
+.ViewLayout-middleArea .MuiTypography-root { color: var(--gcv-fg) !important; }
+
+/* Match the thread view's sender line, compact text, and asymmetric corners.
+   Only recognized message papers receive these rules. */
+[data-gcv-dm-row] {
+  align-items: flex-start !important;
+  padding-top: 22px !important;
+  margin-bottom: 6px !important;
+}
+[data-gcv-dm-row] > .UserAvatarWithOnlineIndicator-root {
+  flex-shrink: 0 !important;
+}
+[data-gcv-dm-bubble] {
+  position: relative !important;
+  overflow: visible !important;
+  max-width: min(78%, 760px) !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: var(--gcv-bubble) !important;
+  color: var(--gcv-fg) !important;
+  border-radius: 20px 20px 20px 4px !important;
+}
+[data-gcv-dm-bubble][data-gcv-dm-mine] {
+  background: var(--gcv-own-bubble) !important;
+  border-radius: 20px 20px 4px 20px !important;
+}
+[data-gcv-dm-bubble][data-gcv-dm-continues] { border-bottom-left-radius: 4px !important; }
+[data-gcv-dm-bubble][data-gcv-dm-continuation] { border-top-left-radius: 4px !important; }
+[data-gcv-dm-bubble][data-gcv-dm-mine][data-gcv-dm-continues] {
+  border-bottom-left-radius: 20px !important;
+  border-bottom-right-radius: 4px !important;
+}
+[data-gcv-dm-bubble][data-gcv-dm-mine][data-gcv-dm-continuation] {
+  border-top-left-radius: 20px !important;
+  border-top-right-radius: 4px !important;
+}
+[data-gcv-dm-bubble]::before {
+  content: attr(data-gcv-dm-heading);
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 0;
+  color: var(--gcv-muted);
+  font: 500 14px/20px var(--gcv-font);
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-gcv-dm-bubble][data-gcv-dm-mine]::before { left: auto; right: 0; }
+[data-gcv-dm-bubble][data-gcv-dm-continuation]::before { display: none; }
+[data-gcv-dm-row]:has([data-gcv-dm-continuation]) {
+  padding-top: 2px !important;
+  margin-bottom: 3px !important;
+}
+[data-gcv-dm-row]:has([data-gcv-dm-continuation]) > .UserAvatarWithOnlineIndicator-root {
+  visibility: hidden !important;
+}
+[data-gcv-dm-bubble] > .MuiBox-root {
+  display: block !important;
+  padding: 0 !important;
+}
+[data-gcv-dm-content] {
+  font: 400 14px/20px var(--gcv-font) !important;
+  color: var(--gcv-fg) !important;
+  overflow-wrap: anywhere;
+}
+[data-gcv-dm-content] .MuiTypography-root {
+  font: 400 14px/20px var(--gcv-font) !important;
+}
+[data-gcv-dm-content] p { margin: 0 0 8px !important; }
+[data-gcv-dm-content] p:last-child { margin-bottom: 0 !important; }
+[data-gcv-dm-quote] {
+  padding: 8px 10px !important;
+  margin: 0 0 6px !important;
+  border: 0 !important;
+  border-radius: 14px 14px 8px 8px !important;
+  background: var(--gcv-pane) !important;
+  color: var(--gcv-fg) !important;
+}
+[data-gcv-dm-bubble]:has([data-gcv-dm-quote]) { padding: 4px 4px 8px !important; }
+[data-gcv-dm-bubble]:has([data-gcv-dm-quote]) [data-gcv-dm-content] { margin-inline: 8px; }
+[data-gcv-dm-quote] .MuiTypography-caption { color: var(--gcv-quote-mark) !important; }
+[data-gcv-dm-time] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+}
+[data-gcv-dm-footer] {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+[data-gcv-dm-footer]:not(:has(button, [role="button"], img, svg)) { display: none !important; }
+[data-gcv-dm-native-menu] {
+  position: absolute !important;
+  top: 0 !important;
+  right: 4px !important;
+  width: 32px !important;
+  height: 32px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+[data-gcv-dm-native-menu]:focus-within {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  background: var(--gcv-action-surface) !important;
+  border-radius: 20px !important;
+}
+[data-gcv-dm-native-menu]:has([role="menuitem"]) {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+[data-gcv-dm-native-menu]:has([role="menuitem"]):not(:focus-within) > button { opacity: 0 !important; }
+.MuiMenu-paper, .MuiPopover-paper { border-radius: 16px !important; }
+.MuiMenuItem-root { font: 500 14px/20px var(--gcv-font) !important; }
+
+/* Keep the editor native, with the same rounded compose surface as threads. */
+.MuiBox-root:has(> form .ProseMirror) {
+  background: var(--gcv-pane) !important;
+  padding: 12px clamp(12px, 3vw, 32px) !important;
+}
+form:has(.ProseMirror) {
+  background: var(--gcv-compose-bg) !important;
+  border: 0 !important;
+  border-radius: 32px !important;
+  box-shadow: none !important;
+}
+form:has(.ProseMirror) > .MuiBox-root { padding: 6px 12px !important; }
+form:has(.ProseMirror) > .MuiBox-root > .MuiBox-root {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-height: 40px !important;
+}
+form:has(.ProseMirror) > .MuiBox-root > .MuiBox-root > .MuiBox-root:has(.ProseMirror) {
+  order: 0 !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+}
+form:has(.ProseMirror) > .MuiBox-root > .MuiBox-root > button:first-child { order: 2 !important; }
+form:has(.ProseMirror) > .MuiBox-root > .MuiBox-root > .MuiBox-root:not(:has(.ProseMirror)) {
+  order: 3 !important;
+}
+form:has(.ProseMirror) > .MuiBox-root > .MuiBox-root > button:last-child { order: 4 !important; }
+.MuiBox-root:has(> form .ProseMirror) > .MuiTypography-root {
+  color: var(--gcv-muted) !important;
+  font: 400 12px/16px var(--gcv-font) !important;
+}
+form:has(.ProseMirror) .MuiIconButton-root { color: var(--gcv-muted) !important; }
+.ProseMirror {
+  color: var(--gcv-fg) !important;
+  caret-color: var(--gcv-accent) !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+}
+.ProseMirror .is-editor-empty:first-child::before { color: var(--gcv-muted) !important; }

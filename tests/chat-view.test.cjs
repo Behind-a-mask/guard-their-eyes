@@ -7,7 +7,7 @@ const { JSDOM } = require('jsdom');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const fixture = read('tests/fixture.html');
-const css = ['src/chat-reference.css', 'src/chat-view.css', 'src/chat-details.css', 'src/material-icons.css', 'src/chat-refinement.css', 'src/chat-polish.css', 'src/chat-detail-pass.css', 'src/chat-fidelity.css', 'src/chat-conversation.css', 'src/chat-components.css', 'src/chat-live-details.css', 'src/chat-stability.css', 'src/chat-artwork.css'].map(read).join('\n');
+const css = ['src/chat-reference.css', 'src/chat-view.css', 'src/chat-details.css', 'src/material-icons.css', 'src/chat-refinement.css', 'src/chat-polish.css', 'src/chat-detail-pass.css', 'src/chat-fidelity.css', 'src/chat-conversation.css', 'src/chat-components.css', 'src/chat-live-details.css', 'src/chat-stability.css', 'src/chat-artwork.css', 'src/chat-prepaint.css', 'src/thread-tracker.css'].map(read).join('\n');
 const documentCss = read('src/roboto-font.css') + '\n' + css;
 const source = read('src/chat-view.js');
 const code = read('dist/chrome/chat-view.js');
@@ -34,6 +34,20 @@ function setup(route = '/forum/threads', initial = {}) {
   return { dom, w, values };
 }
 
+function openNativeAccountMenu(w) {
+  const menu = w.document.createElement('div');
+  menu.className = 'MuiPaper-root MenuSurface-paper';
+  menu.innerHTML = '<a>Manage Account</a><div class="native-menu-rows">' +
+    '<a class="MuiButtonBase-root native-row" href="/journal"><div class="MuiPaper-root"><svg class="MuiSvgIcon-root"></svg><p>Journal</p><svg class="MuiSvgIcon-root"></svg></div></a>' +
+    '<a role="button">Log out</a>' +
+    '<label class="MuiFormControlLabel-root native-switch"><span class="MuiSwitch-root"><span class="MuiSwitch-switchBase">' +
+    '<input class="MuiSwitch-input" type="checkbox" id="native-tracker"><span class="MuiSwitch-thumb"></span></span><span class="MuiSwitch-track"></span></span>' +
+    '<span class="MuiFormControlLabel-label"><div><svg class="MuiSvgIcon-root"></svg><p class="MuiTypography-body2">Tracker view</p>' +
+    '<p class="MuiTypography-body2">Switch tracker view</p></div></span></label></div>';
+  w.document.body.append(menu);
+  return menu;
+}
+
 test('renders a scoped Chat sidebar and marks native views', () => {
   const { dom, w } = setup();
   try {
@@ -50,12 +64,12 @@ test('renders a scoped Chat sidebar and marks native views', () => {
   } finally { dom.window.close(); }
 });
 
-test('theme choices persist and original view can be restored', () => {
+test('theme choices persist and the native account menu restores Chat view', async () => {
   const { dom, w, values } = setup('/forum/threads', { systemDark: true });
   try {
     const d = w.document;
     assert.equal(d.documentElement.dataset.gcvTheme, 'dark');
-    d.querySelector('[aria-label="Appearance"]').click();
+    d.querySelector('[aria-label="Settings"]').click();
     d.querySelector('[data-theme="light"]').click();
     assert.equal(d.documentElement.dataset.gcvTheme, 'light');
     assert.equal(values.settings.theme, 'light');
@@ -63,7 +77,10 @@ test('theme choices persist and original view can be restored', () => {
     assert.equal(d.querySelector('#gcv-shell'), null);
     assert.ok(!d.documentElement.hasAttribute('data-gcv-active'));
     assert.equal(d.querySelector('[data-gcv-native-nav]'), null);
-    d.querySelector('#gcv-restore').click();
+    assert.equal(d.querySelector('#gcv-restore'), null);
+    const menu = openNativeAccountMenu(w);
+    await sleep(30);
+    menu.querySelector('[data-gcv-layout-switch]').click();
     assert.ok(d.querySelector('#gcv-shell'));
     assert.equal(values.settings.enabled, true);
   } finally { dom.window.close(); }
@@ -113,19 +130,30 @@ test('search is forwarded to the native search field and submit button', async (
 test('generated userscript and extension manifests use the same source', () => {
   const user = read('forum-chat-view.user.js');
   assert.match(user, /@match\s+https:\/\/app\.guardyoureyes\.com\/\*/);
+  assert.match(user, /@run-at\s+document-start/);
   assert.match(user, /GM_addStyle\(/);
   assert.ok(user.includes(code));
   const shadowCss = css.replace(/html((?:\[[^\]]+\])+)/g, ':host($1)');
-  const artwork = Object.fromEntries(['chat-light', 'chat-dark', 'calendar', 'keep', 'tasks', 'contacts']
+  const artwork = Object.fromEntries(['chat-light', 'chat-dark']
     .map(name => [name, 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'third-party/google-chat-artwork', name + '.png')).toString('base64')]));
+  artwork['chat-favicon'] = 'data:image/png;base64,' +
+    fs.readFileSync(path.join(root, 'third-party/google-chat-artwork/chat-favicon.png')).toString('base64');
   assert.equal(code, source.replace("/* @gcv-shadow-css */ ''", () => JSON.stringify(shadowCss))
-    .replace('/* @gcv-artwork */ {}', () => JSON.stringify(artwork)));
+    .replace("/* @gcv-direct-css */ ''", () => JSON.stringify(read('src/chat-direct.css')))
+    .replace('/* @gcv-artwork */ {}', () => JSON.stringify(artwork))
+    .replace('/* @gcv-gye-menu-icons */ {}', () => JSON.stringify(JSON.parse(read('src/gye-menu-icons.json'))))
+    .replace('/* @gcv-tracker-data */ null', () => read('src/thread-tracker-data.js').trim())
+    .replace('/* @gcv-thread-tracker */ null', () => read('src/thread-tracker.js').trim()));
   assert.ok(user.includes('@version      ' + JSON.parse(read('package.json')).version));
   for (const browser of ['chrome', 'firefox']) {
     const manifest = JSON.parse(read('dist/' + browser + '/manifest.json'));
     assert.equal(manifest.manifest_version, 3);
+    assert.equal(manifest.content_scripts[0].run_at, 'document_start');
     assert.equal(read('dist/' + browser + '/chat-view.js'), code);
     assert.equal(read('dist/' + browser + '/chat-view.css'), documentCss);
+    assert.equal(read('dist/' + browser + '/chat-service.js'),
+      'const gcvTrackerData = ' + read('src/thread-tracker-data.js').trim() + ';\n' +
+      read('src/chat-service.js') + '\n' + read('src/thread-tracker-worker.js'));
   }
 });
 
@@ -144,7 +172,7 @@ test('generated userscript starts without a recognized layout or working GM_addS
     w.eval(read('forum-chat-view.user.js'));
     const d = w.document;
     assert.ok(d.querySelector('style'));
-    assert.equal(d.querySelector('#gcv-shell').dataset.gcvVersion, '0.14.4');
+    assert.equal(d.querySelector('#gcv-shell').dataset.gcvVersion, '0.14.18');
     assert.ok(d.querySelector('main[data-gcv-page]'));
     assert.ok(d.querySelector('main').textContent.includes('Forum content'));
     assert.equal(d.querySelector('#gcv-status'), null);
@@ -171,7 +199,7 @@ test('styles the actual forum shadow root and restores it with the theme', async
     assert.ok(shadow.querySelector('[data-gcv-row]'));
     assert.match(shadow.querySelector('[data-gcv-styles]').textContent, /:host\(\[data-gcv-active\]\)/);
     assert.ok(w.document.querySelector('#gcv-rail a[href="/forum/categories/example"]'));
-    w.document.querySelector('[aria-label="Appearance"]').click();
+    w.document.querySelector('[aria-label="Settings"]').click();
     w.document.querySelector('[data-theme="dark"]').click();
     assert.equal(host.dataset.gcvTheme, 'dark');
     w.document.querySelector('[aria-label="Show original forum"]').click();
@@ -209,7 +237,7 @@ test('generated userscript reports a startup failure visibly', () => {
   w.console.error = () => {};
   try {
     w.eval(read('forum-chat-view.user.js'));
-    assert.match(w.document.body.textContent, /0\.14\.4 could not start/);
+    assert.ok(w.document.body.textContent.includes(require('../package.json').version + ' could not start'));
   } finally { dom.window.close(); }
 });
 
@@ -238,7 +266,9 @@ function shadowView(route, beforeEval = () => {}) {
 test('identifies the signed-in author on any thread and follows account changes', async () => {
   const requests = [];
   const { dom, host, shadow } = shadowView('/forum/threads/example', w => {
-    w.fetch = (url, options) => new Promise(resolve => requests.push({ url, options, resolve }));
+    w.fetch = (url, options) => url.includes('api.chat.app.guardyoureyes.com')
+      ? Promise.resolve({ ok: true, json: async () => ({ data: { currentUser: { id: 42 }, myConversations: [] } }) })
+      : new Promise(resolve => requests.push({ url, options, resolve }));
   });
   const respond = (request, id, username) => request.resolve({
     ok: true, json: async () => ({ data: { currentUser: { id, username } } })
@@ -492,7 +522,7 @@ test('maps native message controls and quote headings without replacing their ac
     const quote = shadow.querySelector('[data-gcv-quote-author]');
     assert.equal(quote.dataset.gcvQuoteAuthor, 'Alex');
     assert.match(quote.textContent, /Dec 16, 2026/);
-    w.document.querySelector('[aria-label="Appearance"]').click();
+    w.document.querySelector('[aria-label="Settings"]').click();
     w.document.querySelector('[aria-label="Show original forum"]').click();
     assert.equal(shadow.querySelector('[data-gcv-action-kind]'), null);
     assert.equal(shadow.querySelector('[data-gcv-quote-author]'), null);
@@ -654,7 +684,7 @@ test('header menus and shortcut rail use the forum destinations', () => {
     const d = w.document;
     const theme = d.querySelector('[aria-label="Choose color theme"]');
     const help = d.querySelector('[aria-label="Chat view help"]');
-    const apps = d.querySelector('button[aria-label="Forum shortcuts"]');
+    const apps = d.querySelector('button[aria-label="Apps"]');
     theme.click();
     assert.equal(theme.getAttribute('aria-expanded'), 'true');
     d.querySelector('[data-theme="dark"]').click();
@@ -673,7 +703,7 @@ test('header menus and shortcut rail use the forum destinations', () => {
       event.preventDefault();
       clicked = true;
     });
-    d.querySelector('.gcv-tool-rail a[href="/forum/posts"]').click();
+    d.querySelector('#gcv-rail a[href="/forum/posts"]').click();
     assert.ok(clicked);
     const toggle = d.querySelector('.gcv-tool-home');
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
@@ -683,7 +713,10 @@ test('header menus and shortcut rail use the forum destinations', () => {
     toggle.click();
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
     assert.ok(d.querySelector('.gcv-brand img[src^="data:image/png;base64,"]'));
-    assert.equal(d.querySelectorAll('.gcv-tool-rail img[src^="data:image/png;base64,"]').length, 4);
+    assert.ok(d.querySelector('.gcv-tools-popover a[href="/mini-courses"]'));
+    assert.ok(d.querySelector('.gcv-tools-popover a[href="/videos/categories"]'));
+    assert.ok(d.querySelector('.gcv-tools-popover a[href="/toolbox"]'));
+    assert.equal(d.querySelector('#gcv-rail a[href="/forum/posts"]').closest('details').querySelector('summary').textContent, 'Shortcuts');
   } finally { dom.window.close(); }
 });
 
@@ -716,7 +749,7 @@ test('positions native profile tooltips beside their trigger and keeps them in t
     card.querySelector('a').addEventListener('click', event => { event.preventDefault(); clicked = true; });
     card.querySelector('a').click();
     assert.ok(clicked);
-    w.document.querySelector('[aria-label="Appearance"]').click();
+    w.document.querySelector('[aria-label="Settings"]').click();
     w.document.querySelector('[aria-label="Show original forum"]').click();
     assert.ok(!card.hasAttribute('data-gcv-profile-card'));
     assert.equal(card.style.getPropertyValue('--gcv-card-left'), '');
@@ -737,7 +770,7 @@ test('uses page progress styling only for non-interactive loading indicators', a
     assert.ok(loading.firstElementChild.hasAttribute('data-gcv-page-loading'));
     assert.ok(!loading.querySelector('button span').hasAttribute('data-gcv-page-loading'));
     assert.ok(pageLoader.hasAttribute('data-gcv-page-loading'));
-    w.document.querySelector('[aria-label="Appearance"]').click();
+    w.document.querySelector('[aria-label="Settings"]').click();
     w.document.querySelector('[aria-label="Show original forum"]').click();
     assert.equal(shadow.querySelector('[data-gcv-page-loading]'), null);
     assert.ok(!pageLoader.hasAttribute('data-gcv-page-loading'));
@@ -803,7 +836,7 @@ test('list controls open the native thread and copy its link with keyboard dismi
     await sleep(20);
     assert.equal(copied, link.href);
     assert.equal(menu.querySelector('button').textContent, 'Link copied');
-    w.document.querySelector('[aria-label="Appearance"]').click();
+    w.document.querySelector('[aria-label="Settings"]').click();
     w.document.querySelector('[aria-label="Show original forum"]').click();
     assert.equal(shadow.querySelector('[data-gcv-list-tools]'), null);
   } finally { dom.window.close(); }
@@ -821,7 +854,7 @@ test('renders a real second line and restores native list cells when disabled', 
     await sleep(200);
     assert.equal(cell.querySelectorAll('[data-gcv-list-preview]').length, 1);
     assert.equal(preview.textContent, 'New space · 12 replies');
-    w.document.querySelector('[aria-label="Appearance"]').click();
+    w.document.querySelector('[aria-label="Settings"]').click();
     w.document.querySelector('[aria-label="Show original forum"]').click();
     assert.equal(cell.querySelector('[data-gcv-list-preview]'), null);
     assert.equal(shadow.querySelector('[data-gcv-row-highlight]'), null);
@@ -910,7 +943,7 @@ test('keeps native profile actions and exposes forum statistics on demand', asyn
     });
     card.querySelector('a.MuiButton-root').click();
     assert.ok(messageClicked);
-    w.document.querySelector('[aria-label="Appearance"]').click();
+    w.document.querySelector('[aria-label="Settings"]').click();
     w.document.querySelector('[aria-label="Show original forum"]').click();
     assert.equal(card.querySelector('[data-gcv-profile-details]'), null);
     assert.equal(card.querySelector('[data-gcv-profile-facts]'), null);
@@ -964,12 +997,15 @@ test('separates nested draft status from the native post control', async () => {
   } finally { dom.window.close(); }
 });
 
-test('defers full thread processing until scrolling settles', async () => {
+test('styles appended posts during scrolling without rescanning the thread', async () => {
   const { dom, w, shadow } = shadowView('/forum/threads/example');
   try {
     await sleep(220);
     const post = shadow.querySelector('.PostRow-root').cloneNode(true);
-    post.removeAttribute('data-gcv-message');
+    post.querySelectorAll('[data-gcv-message-tools], [data-gcv-message-reply]').forEach(node => node.remove());
+    for (const node of [post, ...post.querySelectorAll('*')]) {
+      for (const attr of [...node.attributes]) if (attr.name.startsWith('data-gcv-')) node.removeAttribute(attr.name);
+    }
     const query = shadow.querySelectorAll.bind(shadow);
     let scans = 0;
     shadow.querySelectorAll = (selector, ...args) => {
@@ -978,16 +1014,83 @@ test('defers full thread processing until scrolling settles', async () => {
     };
     w.dispatchEvent(new w.Event('scroll'));
     shadow.querySelector('.support-grid > div').append(post);
+    await sleep(0);
+    assert.ok(post.hasAttribute('data-gcv-message'));
+    assert.ok(post.querySelector('[data-gcv-message-tools]'));
     for (let i = 0; i < 4; i++) {
       await sleep(55);
       w.dispatchEvent(new w.Event('scroll'));
     }
     assert.equal(scans, 0);
-    assert.ok(!post.hasAttribute('data-gcv-message'));
     await sleep(360);
-    assert.ok(scans > 0);
-    assert.ok(post.hasAttribute('data-gcv-message'));
+    assert.equal(scans, 0);
     assert.ok(!w.document.querySelector('[data-gcv-scroll-hidden]'));
+  } finally { dom.window.close(); }
+});
+
+test('defers structural page processing until scrolling settles', async () => {
+  const { dom, w, shadow } = shadowView('/forum/threads/example');
+  try {
+    await sleep(220);
+    const query = shadow.querySelectorAll.bind(shadow);
+    let scans = 0;
+    shadow.querySelectorAll = (selector, ...args) => {
+      if (selector === '.PostContent-root') scans++;
+      return query(selector, ...args);
+    };
+    w.dispatchEvent(new w.Event('scroll'));
+    shadow.querySelector('.content, .layout').append(w.document.createElement('section'));
+    await sleep(70);
+    assert.equal(scans, 0);
+    await sleep(200);
+    assert.ok(scans > 0);
+  } finally { dom.window.close(); }
+});
+
+test('styles new thread list rows before a deferred page sync', async () => {
+  const { dom, w, shadow } = shadowView('/forum/threads');
+  try {
+    await sleep(220);
+    const row = shadow.querySelector('[data-gcv-row]').cloneNode(true);
+    row.id = 'row-9999';
+    row.querySelectorAll('[data-gcv-list-tools], [data-gcv-list-preview], [data-gcv-row-highlight]').forEach(node => node.remove());
+    for (const node of [row, ...row.querySelectorAll('*')]) {
+      for (const attr of [...node.attributes]) if (attr.name.startsWith('data-gcv-')) node.removeAttribute(attr.name);
+    }
+    w.dispatchEvent(new w.Event('scroll'));
+    shadow.querySelector('[role="table"]').append(row);
+    await sleep(0);
+    assert.ok(row.hasAttribute('data-gcv-row'));
+    assert.ok(row.querySelector('[data-gcv-list-preview]'));
+  } finally { dom.window.close(); }
+});
+
+test('extends a list group without rescanning the page', async () => {
+  const { dom, w, shadow } = shadowView('/forum/threads');
+  try {
+    await sleep(220);
+    const last = shadow.querySelector('[data-gcv-list-last]');
+    const row = last.cloneNode(true);
+    row.id = 'row-9998';
+    row.querySelectorAll('[data-gcv-list-tools], [data-gcv-list-preview], [data-gcv-row-highlight]').forEach(node => node.remove());
+    for (const node of [row, ...row.querySelectorAll('*')]) {
+      for (const attr of [...node.attributes]) if (attr.name.startsWith('data-gcv-')) node.removeAttribute(attr.name);
+    }
+    const query = shadow.querySelectorAll.bind(shadow);
+    let scans = 0;
+    shadow.querySelectorAll = (selector, ...args) => {
+      if (selector === '[role="row"][id^="row-"]') scans++;
+      return query(selector, ...args);
+    };
+    w.dispatchEvent(new w.Event('scroll'));
+    last.after(row);
+    await sleep(0);
+    assert.ok(row.hasAttribute('data-gcv-list-last'));
+    assert.ok(row.hasAttribute('data-gcv-group-end'));
+    assert.ok(!last.hasAttribute('data-gcv-list-last'));
+    assert.ok(!last.hasAttribute('data-gcv-group-end'));
+    await sleep(220);
+    assert.equal(scans, 0);
   } finally { dom.window.close(); }
 });
 
@@ -1010,5 +1113,484 @@ test('updates avatar hover cards without rescanning the thread', async () => {
     await sleep(160);
     assert.ok(shadow.querySelector('[data-gcv-profile-card]'));
     assert.equal(scans, 0);
+  } finally { dom.window.close(); }
+});
+
+test('reaction pills toggle the native like and reflect its selected state', async () => {
+  const { dom, shadow } = shadowView('/forum/threads/example');
+  try {
+    const message = shadow.querySelector('[data-gcv-message]');
+    const native = message.querySelector('[data-gcv-action-kind="like"]');
+    let clicks = 0;
+    native.addEventListener('click', () => {
+      clicks++;
+      native.setAttribute('aria-pressed', String(clicks % 2 === 1));
+    });
+    const toggle = message.querySelector('[data-gcv-reaction-toggle]');
+    assert.ok(toggle);
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+    toggle.click();
+    await sleep(30);
+    assert.equal(clicks, 1);
+    assert.equal(toggle.getAttribute('aria-pressed'), 'true');
+    toggle.click();
+    await sleep(30);
+    assert.equal(clicks, 2);
+    assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+  } finally { dom.window.close(); }
+});
+
+test('Messages uses the chat service conversations and links to the native chat', async () => {
+  const calls = [];
+  const { dom, w } = shadowView('/forum/threads', window => {
+    window.fetch = async (url, options) => {
+      calls.push({ url, options });
+      const data = url.includes('api.chat.app.guardyoureyes.com')
+        ? JSON.parse(options.body).query.includes('ForumChatViewChatAccount') ? { currentUser: { id: 42 } } : { myConversations: [
+          { id: 'c1', type: 'Direct', unreadMessageCount: 2, conversationToUser: { isHidden: false },
+            participants: [{ id: 42, username: 'Morgan' }, { id: 7, username: 'Alex' }] },
+          { id: 'c2', type: 'Support', participants: [] },
+          { id: 'c3', type: 'Direct', conversationToUser: { isHidden: true }, participants: [] }
+        ] }
+        : { currentUser: { id: 42, username: 'Morgan' } };
+      return { ok: true, json: async () => ({ data }) };
+    };
+  });
+  try {
+    await sleep(80);
+    const messages = [...w.document.querySelectorAll('#gcv-rail details')]
+      .find(n => n.querySelector('summary').textContent === 'Messages');
+    const links = [...messages.querySelectorAll('a')];
+    assert.equal(links.length, 1);
+    assert.equal(links[0].getAttribute('href'), '/chats?conversationId=c1');
+    assert.match(links[0].textContent, /Alex2/);
+    const request = calls.find(call => call.url.includes('api.chat.app.guardyoureyes.com') &&
+      JSON.parse(call.options.body).query.includes('myConversations'));
+    assert.equal(request.options.headers.authorization, 'Bearer fixture-session');
+    assert.match(JSON.parse(request.options.body).query, /myConversations/);
+    assert.doesNotMatch(JSON.parse(request.options.body).query, /body|email/);
+  } finally { dom.window.close(); }
+});
+
+test('Chat tab identity is independent of the forum layout', async () => {
+  const { dom, w } = shadowView('/forum/threads');
+  try {
+    const d = w.document;
+    assert.equal(d.title, 'Chat - Google Chat');
+    assert.ok(d.querySelector('link[data-gcv-tab-icon]').href.startsWith('data:image/png;base64,'));
+    d.title = 'Forum title';
+    await sleep(20);
+    assert.equal(d.title, 'Chat - Google Chat');
+    d.querySelector('[aria-label="Show original forum"]').click();
+    assert.equal(d.title, 'Chat - Google Chat');
+    const menu = openNativeAccountMenu(w);
+    await sleep(30);
+    menu.querySelector('[aria-label="Disguise browser tab"]').click();
+    assert.equal(d.title, 'Forum title');
+    assert.equal(d.querySelector('[data-gcv-tab-icon]'), null);
+  } finally { dom.window.close(); }
+});
+
+test('native account and Chat settings independently control tab disguise and layout', async () => {
+  const { dom, w, values } = setup('/forum/threads', { settings: { enabled: false, theme: 'system' } });
+  try {
+    const d = w.document;
+    d.title = 'Native forum';
+    const menu = openNativeAccountMenu(w);
+    await sleep(30);
+    const checkbox = menu.querySelector('[aria-label="Disguise browser tab"]');
+    assert.equal(checkbox.checked, false);
+    assert.ok(checkbox.closest('.MuiSwitch-root'));
+    const layout = menu.querySelector('[data-gcv-layout-switch]');
+    const tabRow = checkbox.closest('label');
+    assert.ok(layout.classList.contains('native-row'));
+    const nativeRows = menu.querySelector('.native-menu-rows');
+    assert.equal(layout.parentElement, nativeRows);
+    assert.equal(tabRow.parentElement, nativeRows);
+    assert.equal(nativeRows.querySelector('.native-row').parentElement, nativeRows);
+    assert.equal(layout.nextElementSibling, tabRow);
+    assert.match(tabRow.textContent, /Disguise browser tab/);
+    assert.match(tabRow.textContent, /Google Chat tab title and icon/);
+    assert.equal(w.getComputedStyle(layout).display, 'flex');
+    assert.equal(w.getComputedStyle(tabRow).display, 'flex');
+    assert.equal(w.getComputedStyle(tabRow).width, '100%');
+    assert.equal(menu.querySelectorAll('#native-tracker').length, 1);
+    checkbox.click();
+    assert.ok(checkbox.closest('.MuiSwitch-switchBase').classList.contains('Mui-checked'));
+    assert.equal(d.title, 'Chat - Google Chat');
+    assert.equal(d.querySelector('#gcv-shell'), null);
+    assert.equal(values.settings.tabDisguise, true);
+    menu.querySelector('[data-gcv-layout-switch]').click();
+    assert.ok(d.querySelector('#gcv-shell'));
+    assert.equal(d.title, 'Chat - Google Chat');
+    menu.remove();
+    d.querySelector('[aria-label="Settings"]').click();
+    const tabOption = d.querySelector('[aria-label="Disguise browser tab"]');
+    assert.equal(tabOption.getAttribute('aria-checked'), 'true');
+    assert.match(tabOption.textContent, /Disguise browser tab.*Google Chat tab title and icon/);
+    assert.equal(tabOption.nextElementSibling.getAttribute('aria-label'), 'Show original forum');
+    tabOption.click();
+    assert.equal(d.title, 'Native forum');
+    assert.ok(d.querySelector('#gcv-shell'));
+    assert.equal(values.settings.tabDisguise, false);
+    d.querySelector('[aria-label="Settings"]').click();
+    d.querySelector('[aria-label="Show original forum"]').click();
+    const reopened = openNativeAccountMenu(w);
+    await sleep(30);
+    assert.equal(reopened.querySelector('[aria-label="Disguise browser tab"]').checked, false);
+    assert.equal(d.querySelector('#gcv-restore'), null);
+  } finally { dom.window.close(); }
+});
+
+test('uses the official Chat favicon and retires competing native icons', async () => {
+  let native;
+  const { dom, w } = shadowView('/forum/threads', window => {
+    native = window.document.createElement('link');
+    native.rel = 'shortcut icon';
+    native.href = '/favicon-en-32x32.png';
+    native.sizes = '32x32';
+    window.document.head.append(native);
+  });
+  try {
+    const d = w.document;
+    assert.equal(native.rel, 'gcv-original-icon');
+    const icon = d.querySelector('link[data-gcv-tab-icon]');
+    assert.equal(icon.type, 'image/png');
+    assert.equal(icon.getAttribute('sizes'), '64x64');
+    assert.ok(icon.href.startsWith('data:image/png;base64,'));
+    const late = d.createElement('link');
+    late.rel = 'icon';
+    late.href = '/favicon-en-16x16.png';
+    d.head.append(late);
+    await sleep(20);
+    assert.equal(late.rel, 'gcv-original-icon');
+    d.querySelector('[aria-label="Settings"]').click();
+    d.querySelector('[aria-label="Disguise browser tab"]').click();
+    assert.equal(native.rel, 'shortcut icon');
+    assert.equal(late.rel, 'icon');
+  } finally { dom.window.close(); }
+});
+
+test('uses the userscript request API for chat and displays its conversations', async () => {
+  let request;
+  const { dom, w } = shadowView('/forum/threads', window => {
+    window.GM_xmlhttpRequest = options => {
+      const query = JSON.parse(options.data).query;
+      if (query.includes('myConversations')) request = options;
+      const response = query.includes('myConversations') ? { data: { myConversations: [{
+        id: '17', type: 'Direct', conversationToUser: { isHidden: false },
+        participants: [{ id: 42, username: 'Me' }, { id: 1, username: 'Alex' }]
+      }] } } : { data: { currentUser: { id: 42, username: 'Me' } } };
+      options.onload({ status: 200, responseText: JSON.stringify(response) });
+    };
+    const fetch = window.fetch;
+    window.fetch = (url, options) => {
+      assert.ok(!url.includes('api.chat.app.guardyoureyes.com'), 'chat should use the request API');
+      return fetch(url, options);
+    };
+  });
+  try {
+    await sleep(50);
+    assert.equal(request.url, 'https://api.chat.app.guardyoureyes.com/graphql');
+    assert.equal(request.headers.authorization, 'Bearer fixture-session');
+    assert.equal(request.anonymous, true);
+    assert.match(JSON.parse(request.data).query, /myConversations/);
+    assert.equal(w.document.querySelector('.gcv-direct-link').getAttribute('href'), '/chats?conversationId=17');
+  } finally { dom.window.close(); }
+});
+
+test('renders conversations when the separate chat account request fails', async () => {
+  const { dom, w } = shadowView('/forum/threads', window => {
+    window.fetch = async (url, options) => {
+      if (!url.includes('api.chat.app.guardyoureyes.com')) {
+        return { ok: true, json: async () => ({ data: { currentUser: { id: 42, username: 'Morgan' } } }) };
+      }
+      const query = JSON.parse(options.body).query;
+      const result = query.includes('ForumChatViewChatAccount')
+        ? { errors: [{ message: 'Account unavailable', extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }
+        : { data: { myConversations: [
+          { id: 'visible', type: 'Direct', conversationToUser: { isHidden: false },
+            participants: [{ id: 9, username: 'Morgan' }, { id: 8, username: 'Alex' }] },
+          { id: 'hidden', type: 'Direct', conversationToUser: { isHidden: true }, participants: [] },
+          null
+        ] }, errors: [{ message: 'An optional field failed' }] };
+      return { ok: true, json: async () => result };
+    };
+  });
+  try {
+    await sleep(80);
+    const links = [...w.document.querySelectorAll('.gcv-direct-link')];
+    assert.equal(links.length, 1);
+    assert.equal(links[0].getAttribute('href'), '/chats?conversationId=visible');
+    assert.match(links[0].textContent, /Alex/);
+    assert.doesNotMatch(links[0].textContent, /Morgan/);
+  } finally { dom.window.close(); }
+});
+
+test('matches the native first-page request and uses positive offsets for later pages', async () => {
+  const requests = [];
+  const { dom, w } = shadowView('/forum/threads', window => {
+    window.fetch = async (url, options) => {
+      if (!url.includes('api.chat.app.guardyoureyes.com')) {
+        return { ok: true, json: async () => ({ data: { currentUser: { id: 42, username: 'Morgan' } } }) };
+      }
+      const body = JSON.parse(options.body);
+      if (!body.query.includes('myConversations')) {
+        return { ok: true, json: async () => ({ data: { currentUser: { id: 42, username: 'Morgan' } } }) };
+      }
+      requests.push(body);
+      if (body.variables?.offset === 0) {
+        return { ok: true, json: async () => ({ errors: [{ extensions: { code: 'BAD_REQUEST' } }] }) };
+      }
+      const offset = body.variables?.offset || 0;
+      const count = offset ? 1 : 20;
+      return { ok: true, json: async () => ({ data: { myConversations: Array.from({ length: count }, (_, i) => ({
+        id: String(offset + i + 1), type: 'Direct', conversationToUser: { isHidden: false },
+        participants: [{ id: 42, username: 'Morgan' }, { id: 100 + offset + i, username: 'Contact ' + (offset + i) }]
+      })) } }) };
+    };
+  });
+  try {
+    await sleep(80);
+    assert.deepEqual(requests[0].variables, { limit: 20 });
+    assert.equal(w.document.querySelectorAll('.gcv-direct-link').length, 5);
+    for (const count of [10, 15, 20]) {
+      w.document.querySelector('[aria-label="Load more chats"]').click();
+      assert.equal(w.document.querySelectorAll('.gcv-direct-link').length, count);
+      assert.equal(requests.length, 1);
+    }
+    w.document.querySelector('[aria-label="Load more chats"]').click();
+    await sleep(80);
+    assert.deepEqual(requests[1].variables, { limit: 20, offset: 20 });
+    assert.equal(w.document.querySelectorAll('.gcv-direct-link').length, 21);
+    assert.equal(w.document.querySelector('[aria-label="Load more chats"]'), null);
+  } finally { dom.window.close(); }
+});
+
+test('opens native conversations in the forum and protects an unsent draft when switching', async () => {
+  const { dom, w, host } = shadowView('/forum/threads', window => {
+    window.customElements.define('chat-full-page', class extends window.HTMLElement {
+      connectedCallback() {
+        const shadow = this.attachShadow({ mode: 'open' });
+        shadow.innerHTML = '<div class="ViewLayout-middleArea"><div contenteditable="true"></div></div>';
+      }
+    });
+    window.fetch = async (url, options) => {
+      if (!url.includes('api.chat.app.guardyoureyes.com')) {
+        return { ok: true, json: async () => ({ data: { currentUser: { id: 42, username: 'Morgan' } } }) };
+      }
+      const query = JSON.parse(options.body).query;
+      const data = query.includes('myConversations') ? { myConversations: [17, 18].map(id => ({
+        id, type: 'Direct', conversationToUser: { isHidden: false },
+        participants: [{ id: 42, username: 'Morgan' }, { id: id + 100, username: 'Contact ' + id }]
+      })) } : { currentUser: { id: 42, username: 'Morgan' } };
+      return { ok: true, json: async () => ({ data }) };
+    };
+  });
+  try {
+    await sleep(80);
+    const d = w.document;
+    const links = () => [...d.querySelectorAll('.gcv-direct-link')];
+    links()[0].click();
+    const pane = d.querySelector('.gcv-direct-pane');
+    const native = pane.querySelector('chat-full-page');
+    assert.equal(pane.hidden, false);
+    assert.equal(native.getAttribute('token'), 'fixture-session');
+    assert.equal(native.getAttribute('conversation-id'), '17');
+    assert.equal(native.getAttribute('init-view'), 'Conversation');
+    assert.equal(pane.querySelector('[role="status"]').hidden, true);
+    assert.equal(w.location.pathname, '/forum/threads');
+    assert.equal(links()[0].getAttribute('aria-current'), 'page');
+    assert.equal(d.activeElement.getAttribute('aria-label'), 'Back to forum');
+    let canonicalEventReachedSite = false;
+    w.addEventListener('chat-canonicalize-url-action', () => { canonicalEventReachedSite = true; });
+    w.dispatchEvent(new w.CustomEvent('chat-canonicalize-url-action'));
+    assert.equal(canonicalEventReachedSite, false);
+    native.shadowRoot.querySelector('[contenteditable]').textContent = 'Unsent reply';
+    let confirmations = 0;
+    w.confirm = () => { confirmations++; return false; };
+    links()[1].click();
+    assert.equal(confirmations, 1);
+    assert.equal(pane.querySelector('chat-full-page'), native);
+    pane.querySelector('[aria-label="Back to forum"]').click();
+    assert.equal(pane.hidden, true);
+    assert.equal(d.activeElement.dataset.conversationId, '17');
+    links()[0].click();
+    assert.equal(pane.querySelector('chat-full-page'), native);
+    assert.equal(native.shadowRoot.querySelector('[contenteditable]').textContent, 'Unsent reply');
+    w.confirm = () => { confirmations++; return true; };
+    links()[1].click();
+    assert.equal(confirmations, 2);
+    assert.equal(pane.querySelector('chat-full-page').getAttribute('conversation-id'), '18');
+    host.removeAttribute('token');
+    await sleep(200);
+    assert.equal(d.querySelector('.gcv-direct-pane'), null);
+  } finally { dom.window.close(); }
+});
+
+test('offers the native chat page if the embedded chat cannot load', async () => {
+  const { dom, w } = shadowView('/forum/threads', window => {
+    window.fetch = async (url, options) => {
+      if (!url.includes('api.chat.app.guardyoureyes.com')) {
+        return { ok: true, json: async () => ({ data: { currentUser: { id: 42, username: 'Morgan' } } }) };
+      }
+      const query = JSON.parse(options.body).query;
+      return { ok: true, json: async () => ({ data: query.includes('myConversations')
+        ? { myConversations: [{ id: 17, type: 'Direct', conversationToUser: { isHidden: false },
+          participants: [{ id: 43, username: 'Alex' }] }] }
+        : { currentUser: { id: 42, username: 'Morgan' } } }) };
+    };
+  });
+  try {
+    await sleep(80);
+    w.document.querySelector('.gcv-direct-link').click();
+    assert.ok(w.document.querySelector('[data-gcv-native-chat-loader]'));
+    const now = w.Date.now;
+    w.Date.now = () => now() + 30000;
+    await sleep(160);
+    const fallback = w.document.querySelector('.gcv-direct-pane-fallback');
+    assert.equal(fallback.hidden, false);
+    assert.equal(fallback.getAttribute('href'), '/chats?conversationId=17');
+    assert.equal(w.document.querySelector('chat-full-page'), null);
+    assert.equal(w.document.querySelectorAll('.gcv-direct-link').length, 1);
+  } finally { dom.window.close(); }
+});
+
+test('reports a safe chat query error without exposing server details', async () => {
+  const { dom, w } = shadowView('/forum/threads', window => {
+    window.fetch = async (url, options) => ({
+      ok: true,
+      json: async () => url.includes('api.chat.app.guardyoureyes.com')
+        ? { data: null, errors: [{ message: 'private server detail', extensions: { code: 'FORBIDDEN' } }] }
+        : { data: { currentUser: { id: 42, username: 'Morgan' } } }
+    });
+  });
+  try {
+    await sleep(80);
+    const error = w.document.querySelector('.gcv-direct-error').textContent;
+    assert.match(error, /FORBIDDEN/);
+    assert.doesNotMatch(error, /private server detail/);
+    assert.ok(w.document.querySelector('[aria-label="Retry loading messages"]'));
+  } finally { dom.window.close(); }
+});
+
+test('retries a temporary chat failure and restores the sidebar', async () => {
+  let retry, attempts = 0;
+  const { dom, w } = shadowView('/forum/threads', window => {
+    const setTimeout = window.setTimeout.bind(window);
+    window.setTimeout = (callback, delay, ...args) => {
+      if (delay === 15000) { retry = callback; return 12345; }
+      return setTimeout(callback, delay, ...args);
+    };
+    window.fetch = async (url, options) => {
+      if (!url.includes('api.chat.app.guardyoureyes.com')) {
+        return { ok: true, json: async () => ({ data: { currentUser: { id: 42, username: 'Morgan' } } }) };
+      }
+      const query = JSON.parse(options.body).query;
+      if (!query.includes('myConversations')) return { ok: true, json: async () => ({ data: { currentUser: { id: 42, username: 'Morgan' } } }) };
+      const result = ++attempts === 1
+        ? { errors: [{ extensions: { code: 'INTERNAL_SERVER_ERROR' } }] }
+        : { data: { myConversations: [{ id: 'c1', type: 'Direct', conversationToUser: { isHidden: false },
+          participants: [{ id: 42, username: 'Morgan' }, { id: 1, username: 'Alex' }] }] } };
+      return { ok: true, json: async () => result };
+    };
+  });
+  try {
+    await sleep(80);
+    assert.equal(typeof retry, 'function');
+    assert.equal(w.document.querySelector('.gcv-direct-link'), null);
+    retry();
+    await sleep(80);
+    assert.equal(attempts, 2);
+    assert.match(w.document.querySelector('.gcv-direct-link').textContent, /Alex/);
+    assert.equal(w.document.querySelector('.gcv-direct-error'), null);
+  } finally { dom.window.close(); }
+});
+
+test('uses GYE menu glyphs and colors in both app surfaces', () => {
+  const { dom, w } = shadowView('/forum/threads');
+  try {
+    const d = w.document;
+    for (const [label, color] of [['Mini-courses', 'teal'], ['Videos', 'blue'], ['Toolbox', 'sky'], ['90 Day Chart', 'purple'], ['Library', 'yellow'], ['Chats', 'neutral']]) {
+      const links = [...d.querySelectorAll('#gcv-shell a[aria-label]')].filter(n => n.getAttribute('aria-label') === label);
+      assert.equal(links.length, 2);
+      for (const link of links) {
+        assert.equal(link.dataset.color, color);
+        assert.ok(link.querySelector('.gcv-native-app-icon svg path[d]'));
+      }
+    }
+  } finally { dom.window.close(); }
+});
+
+test('styles native DM messages and delegates reply to the native menu', async () => {
+  let replies = 0;
+  const { dom, w } = shadowView('/forum/threads', window => {
+    window.requestAnimationFrame = callback => window.setTimeout(callback, 0);
+    window.cancelAnimationFrame = id => window.clearTimeout(id);
+    window.customElements.define('chat-full-page', class extends window.HTMLElement {
+      connectedCallback() {
+        const shadow = this.attachShadow({ mode: 'open' });
+        const message = (mine, quote = '') => `
+          <div data-item-index>
+            <div class="MuiBox-root">
+              ${mine ? '' : '<div class="UserAvatarWithOnlineIndicator-root" aria-label="Alex"></div>'}
+              <div class="MuiPaper-root">
+                <div class="MuiBox-root">
+                  ${quote}
+                  <div class="content"><p class="MuiTypography-root">Message</p></div>
+                  <div class="footer"><p class="MuiTypography-root MuiTypography-caption">10:30</p></div>
+                  <div class="menu"><button class="MuiIconButton-root">More</button></div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        shadow.innerHTML = `<div class="ViewLayout-middleArea">
+          <div data-testid="virtuoso-item-list">
+            ${message(false)}${message(false)}${message(true, '<div class="quote"><p class="MuiTypography-root">Quoted</p></div>')}
+          </div>
+          <form><div contenteditable="true"></div></form>
+        </div>`;
+        for (const trigger of shadow.querySelectorAll('.MuiIconButton-root')) {
+          trigger.addEventListener('click', () => {
+            const item = window.document.createElement('button');
+            item.setAttribute('role', 'menuitem');
+            item.textContent = 'Reply';
+            item.addEventListener('click', () => { replies++; item.remove(); });
+            trigger.parentElement.append(item);
+          });
+        }
+      }
+    });
+    window.fetch = async (url, options) => {
+      const query = JSON.parse(options.body).query;
+      const data = query.includes('myConversations')
+        ? { myConversations: [{ id: 17, type: 'Direct', conversationToUser: { isHidden: false },
+          participants: [{ id: 43, username: 'Alex' }] }] }
+        : { currentUser: { id: 42, username: 'Morgan' } };
+      return { ok: true, json: async () => ({ data }) };
+    };
+  });
+  try {
+    await sleep(80);
+    w.document.querySelector('.gcv-direct-link').click();
+    const pane = w.document.querySelector('.gcv-direct-pane');
+    const shadow = pane.querySelector('chat-full-page').shadowRoot;
+    const bubbles = [...shadow.querySelectorAll('[data-gcv-dm-bubble]')];
+    assert.equal(bubbles.length, 3);
+    assert.equal(bubbles[0].getAttribute('data-gcv-dm-heading'), 'Alex · 10:30');
+    assert.ok(bubbles[0].hasAttribute('data-gcv-dm-continues'));
+    assert.ok(bubbles[1].hasAttribute('data-gcv-dm-continuation'));
+    assert.ok(bubbles[2].hasAttribute('data-gcv-dm-mine'));
+    assert.ok(bubbles[2].querySelector('[data-gcv-dm-quote]'));
+    const tools = pane.querySelector('.gcv-direct-tools');
+    bubbles[2].dispatchEvent(new w.MouseEvent('pointerover', { bubbles: true, composed: true }));
+    assert.equal(tools.hidden, false);
+    assert.equal(tools.querySelector('[aria-label="Add reaction"]').hidden, true);
+    tools.querySelector('[aria-label="Reply"]').click();
+    await sleep(80);
+    assert.equal(replies, 1);
+    assert.equal(tools.hidden, true);
+    pane.querySelector('[aria-label="Back to forum"]').click();
+    assert.equal(pane.hidden, true);
   } finally { dom.window.close(); }
 });

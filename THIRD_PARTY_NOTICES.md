@@ -15,10 +15,10 @@ Office Disguise was reviewed as a functional example, but its application source
 
 ## Google product artwork
 
-The PNGs in [third-party/google-chat-artwork](third-party/google-chat-artwork/) are copies of the Chat lockups and Workspace side-panel icons served by Google. The build embeds them as data URLs so the script makes no requests to Google.
+The artwork in [third-party/google-chat-artwork](third-party/google-chat-artwork/) includes Chat lockups and Workspace side-panel icons served by Google. The build embeds the Chat lockups and the official [Google Chat favicon](https://ssl.gstatic.com/dynamite/images/favicons_20260602/chat_2026_logo_favicon_no_dot_64px.png) as data URLs.
 
 - [Chat dark lockup](https://ssl.gstatic.com/dynamite/images/ogb/chat_2026_lockup_padded_dark_2x.png) and [light lockup](https://ssl.gstatic.com/dynamite/images/ogb/chat_2026_lockup_padded_light_2x.png)
 - [Calendar](https://www.gstatic.com/companion/icon_assets/calendar_2026_2x.png), [Keep](https://www.gstatic.com/companion/icon_assets/keep_2026_2x.png), [Tasks](https://www.gstatic.com/companion/icon_assets/tasks_2026_2x.png), and [Contacts](https://www.gstatic.com/images/branding/productlogos/contacts_2026/v1/web-24dp/logo_contacts_2026_color_2x_web_24dp.png)
 - [Google’s 2026 icon refresh](https://workspaceupdates.googleblog.com/2026/05/introducing-fresh-visual-identity-for-Google-Workspace-app-icons.html)
 
-The side-panel icons label forum shortcuts and do not open Google products. Google and Google Chat are trademarks of Google LLC. This project is independent of Google and Guard Your Eyes.
+The Apps menu and right sidebar use icon paths from the [GYE web app](https://app.guardyoureyes.com/). The paths are recorded in [src/gye-menu-icons.json](src/gye-menu-icons.json). The colors are adjusted for the Chat-style light and dark surfaces. Google and Google Chat are trademarks of Google LLC. This project is independent of Google and Guard Your Eyes.

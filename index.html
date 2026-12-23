@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install Guard Their Eyes, a userscript for a discreet, chat-style GYE forum experience.">
+  <title>Guard Their Eyes</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #19332e; background: #f4f2e9; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    main { max-width: 1040px; margin: 0 auto; padding: clamp(36px, 9vw, 110px) 24px 48px; }
+    .mark { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 16px; background: #193e35; color: #d4edba; margin-bottom: 30px; }
+    h1 { font-size: clamp(42px, 8vw, 76px); letter-spacing: -.065em; line-height: 1.02; margin: 0 0 18px; }
+    .intro { max-width: 570px; font-size: clamp(18px, 3vw, 23px); line-height: 1.5; margin: 0 0 30px; color: #405850; }
+    .install { display: inline-flex; align-items: center; gap: 12px; background: #193e35; color: white; border: 2px solid #193e35; padding: 14px 22px; border-radius: 10px; text-decoration: none; font-weight: 650; font-size: 17px; }
+    .install:hover { background: #285448; }
+    a { color: #225749; text-underline-offset: 3px; }
+    a:focus-visible { outline: 3px solid #397866; outline-offset: 4px; }
+    section { border-top: 1px solid #c9d1c2; margin-top: 48px; padding-top: 25px; }
+    h2 { font-size: 23px; letter-spacing: -.035em; margin: 0 0 14px; }
+    ol { padding-left: 25px; margin: 0; }
+    li { padding: 4px 0 4px 4px; line-height: 1.6; }
+    .manager-intro { margin: 4px 0; }
+    .stores { list-style: none; padding: 0; margin: 10px 0 0; }
+    .stores li { display: flex; align-items: center; gap: 8px 12px; padding: 5px 0; }
+    .store-links { display: inline-flex; flex-shrink: 0; gap: 8px; }
+    .store-links a { display: inline-flex; align-items: center; justify-content: center; padding: 3px; border-radius: 5px; }
+    .store-links img { width: 24px; height: 24px; object-fit: contain; }
+    #getting-started, .feature-grid { max-width: 760px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 32px; margin: 22px 0 0; }
+    .feature-grid h3 { font-size: 18px; margin: 0 0 5px; }
+    .feature-grid p { margin: 0; color: #405850; line-height: 1.6; }
+    .gallery { display: grid; grid-template-columns: 1fr; gap: 30px; }
+    figure { margin: 0; min-width: 0; }
+    figure a { display: block; border: 1px solid #c9d1c2; border-radius: 12px; overflow: hidden; }
+    figure img { display: block; width: 100%; height: auto; }
+    figcaption { color: #405850; font-size: 15px; margin-top: 8px; }
+    .preview-note { color: #52645b; margin: 0 0 18px; line-height: 1.5; }
+    @media (max-width: 700px) {
+      .feature-grid, .gallery { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <rect x="4" y="6" width="26" height="22" rx="5" stroke="currentColor" stroke-width="2"/>
+        <path d="M5 12h24M10 18h10M10 22h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1>Guard Their Eyes</h1>
+    <p class="intro">Disguise the GYE forum as Google Chat and protect your screen from snoopers.</p>
+    <a class="install" href="./forum-chat-view.user.js">Install userscript <span aria-hidden="true">↓</span></a>
+    <section id="getting-started" aria-labelledby="steps">
+      <h2 id="steps">Getting started</h2>
+      <ol>
+        <li>
+          <strong>Install a userscript manager.</strong>
+          <p class="manager-intro">This is a browser extension that lets you run small add ons, like this one, to tweak how websites look and act.</p>
+          <p class="manager-intro">We suggest Tampermonkey or Violentmonkey.</p>
+          <ul class="stores">
+            <li>
+              <strong>For Chrome, Edge, and other Chromium based browsers</strong>
+              <span class="store-links">
+                <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" title="Tampermonkey for Chromium"><img src="./assets/tampermonkey.png" alt="Tampermonkey"></a>
+                <a href="https://chromewebstore.google.com/detail/violentmonkey/jinjaccalgkegednnccohejagnlnfdag" title="Violentmonkey for Chromium"><img src="./assets/violentmonkey.png" alt="Violentmonkey"></a>
+              </span>
+            </li>
+            <li>
+              <strong>For Firefox browsers</strong>
+              <span class="store-links">
+                <a href="https://addons.mozilla.org/firefox/addon/tampermonkey/" title="Tampermonkey for Firefox"><img src="./assets/tampermonkey.png" alt="Tampermonkey"></a>
+                <a href="https://addons.mozilla.org/firefox/addon/violentmonkey/" title="Violentmonkey for Firefox"><img src="./assets/violentmonkey.png" alt="Violentmonkey"></a>
+              </span>
+            </li>
+          </ul>
+        </li>
+        <li>Select <strong>Install userscript</strong> above and confirm in your script manager.</li>
+        <li>Open the <a href="https://app.guardyoureyes.com/forum/threads">GYE forum</a> and refresh the page.</li>
+      </ol>
+    </section>
+    <section aria-labelledby="features">
+      <h2 id="features">Features</h2>
+      <div class="feature-grid">
+        <div>
+          <h3>Disguise the forum as Google Chat</h3>
+          <p>Chat view gives the forum a Google Chat-style layout, with a sidebar for navigation and posts shown as message bubbles. You can still reply, react, and search. Open Settings to switch back to the original forum.</p>
+        </div>
+        <div>
+          <h3>Disguise the browser tab</h3>
+          <p>When enabled, the tab displays the Google Chat title and icon. Turn Disguise browser tab on or off in Chat view settings or in the classic forum’s account menu. It works in either layout.</p>
+        </div>
+        <div>
+          <h3>Follow replies to a thread</h3>
+          <p>Select the star in a thread’s title bar. Open Tracked threads to see new activity and use its controls to check now or turn notifications off. The userscript checks while a GYE tab is open.</p>
+        </div>
+        <div>
+          <h3>Read direct messages in the sidebar</h3>
+          <p>Messages shows your five most recent chats and their unread counts. Select a chat to open GYE’s reply editor in the forum pane. Use Load more chats to see older conversations.</p>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="previews">
+      <h2 id="previews">Screenshots</h2>
+      <p class="preview-note">The Chat view previews show the userscript running locally with fictional forum data. The classic account menu is a privacy-edited forum screenshot. Select an image to view it full size.</p>
+      <div class="gallery">
+        <figure>
+          <a href="./assets/forum-list.png"><img src="./assets/forum-list.png" width="1440" height="900" alt="Chat view with the thread list, sidebar, and unread filter" loading="lazy"></a>
+          <figcaption>Chat view with the thread list and sidebar</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/conversation.png"><img src="./assets/conversation.png" width="1440" height="900" alt="Chat view of a thread with message bubbles and the reply composer" loading="lazy"></a>
+          <figcaption>An example thread in Chat view</figcaption>
+        </figure>
+        <figure>
+          <a href="./assets/classic-account.png"><img src="./assets/classic-account.png" width="1425" height="890" alt="Classic GYE forum with the account popup open, showing Show Google Chat and Disguise browser tab" loading="lazy"></a>
+          <figcaption>The classic forum account menu with the Chat view and tab disguise controls</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -2,16 +2,30 @@
  * Visual patterns adapted from the MIT-licensed gchat-archive and
  * google-chat-takeout-html-exporter projects. See THIRD_PARTY_NOTICES.md.
  */
-(() => {
+(function startForumChatView() {
   'use strict';
 
+  // Some script managers run at document-start before <html> exists.
+  if (!document.documentElement) {
+    const ready = new MutationObserver(() => {
+      if (!document.documentElement) return;
+      ready.disconnect();
+      startForumChatView();
+    });
+    ready.observe(document, { childList: true });
+    return;
+  }
   const root = document.documentElement;
   const api = globalThis.browser ?? globalThis.chrome;
   const isUserscript = typeof GM_getValue === 'function' && typeof GM_setValue === 'function';
-  const settings = { enabled: true, theme: 'system' };
+  const settings = { enabled: true, theme: 'system', tabDisguise: true };
+  let settingsReady = false;
   const media = matchMedia('(prefers-color-scheme: dark)');
   const shadowCss = /* @gcv-shadow-css */ '';
   const artwork = /* @gcv-artwork */ {};
+  const gyeMenuIcons = /* @gcv-gye-menu-icons */ {};
+  const trackerData = /* @gcv-tracker-data */ null;
+  const createThreadTracker = /* @gcv-thread-tracker */ null;
   const svgNS = 'http://www.w3.org/2000/svg';
   // Google Material Icons, Apache 2.0. Sources are in third-party/material-icons.
   const paths = {
@@ -60,6 +74,13 @@
   // Glyphs sampled from the live Chat interface. Material Symbols use a
   // 960-unit viewBox, while the other header glyphs use 24 units.
   const chatGlyphs = {
+    tab: ['0 0 24 24', 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2v3h16V7H4zm0 5v5h16v-5H4z'],
+    starOutline: ['0 0 24 24', 'M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zm-10 6.15-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.08l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.39z'],
+    school: ["0 0 24 24", "M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z"],
+    play: ["0 0 24 24", "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"],
+    build: ["0 0 24 24", "M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"],
+    leaderboard: ["0 0 24 24", "M7.5,21H2V9h5.5V21z M14.75,3h-5.5v18h5.5V3z M22,11h-5.5v10H22V11z"],
+    library: ["0 0 24 24", "M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"],
     chevronRight: ['0 0 24 24', 'M10 6l6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6z'],
     menu: ['0 0 24 24', 'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z'],
     search: ['0 0 24 24', 'M20.49,19l-5.73-5.73C15.53,12.2,16,10.91,16,9.5C16,5.91,13.09,3,9.5,3S3,5.91,3,9.5,5.91,16,9.5,16c1.41,0,2.7-0.47,3.77-1.24L19,20.49L20.49,19z M5,9.5C5,7.01,7.01,5,9.5,5S14,7.01,14,9.5,11.99,14,9.5,14,5,11.99,5,9.5z'],
@@ -103,23 +124,32 @@
     return location.pathname === '/forum' || location.pathname.startsWith('/forum/');
   }
 
-  let forumHost = null, forumRoot = null, shadowStyle = null, shadowObserver = null;
+  let forumHost = null, forumRoot = null, shadowStyle = null, shadowObserver = null, reactionObserver = null, hostTokenObserver = null;
+  let shadowWatchFrame = 0;
   const profileCards = new Map();
   const scrollHiddenCards = new Set();
   let profileFrame = 0, profileUpdateFrame = 0, profileDirty = false;
+  let activeReactionCard = null, reactionOpenTimer = 0, reactionCloseTimer = 0;
+  let reactionAvatarId = 0, restoringReactionFocus = false;
   let scrollActive = false, scrollSettleTimer = 0, deferredSync = false;
   // MUI inserts ripple nodes on interaction. They never change forum structure.
-  const ownedUi = '#gcv-shell, #gcv-restore, #gcv-status, [data-gcv-styles], .MuiTouchRipple-root, ' +
-    '[data-gcv-message-tools], [data-gcv-message-reply], [data-gcv-list-tools], ' +
-    '[data-gcv-list-preview], [data-gcv-row-highlight], [data-gcv-profile-details]';
+  const ownedUi = '#gcv-shell, #gcv-restore, #gcv-status, [data-gcv-styles], [data-gcv-native-settings], .MuiTouchRipple-root, ' +
+    '[data-gcv-message-tools], [data-gcv-message-reply], [data-gcv-reaction-bar], [data-gcv-tab-icon], [data-gcv-list-tools], ' +
+    '[data-gcv-list-preview], [data-gcv-row-highlight], [data-gcv-profile-details], [data-gcv-reaction-card], [data-gcv-tracker-ui]';
   const tooltipUi = '.MuiTooltip-popper, [role="tooltip"]';
 
   // Ignore our own decorations and handle tooltips independently. Hovering
   // successive avatars during a scroll must not reprocess the whole thread.
   function onForumMutations(records) {
-    let needsLayout = false, needsProfiles = false;
+    let needsLayout = false, needsProfiles = false, newHost = false, needsSettings = false;
     for (const record of records) {
+      // React can remove our injected controls while reconciling native headers.
+      if ([...record.removedNodes].some(node => node.nodeType === 1 && node.matches('[data-gcv-tracker-ui]'))) needsLayout = true;
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      if (settingsReady && !settings.enabled && isForum() && (target?.closest('.MenuSurface-paper') ||
+          [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches('.MenuSurface-paper') || node.querySelector('.MenuSurface-paper'))))) needsSettings = true;
+      if (target?.closest('head')) continue;
       if (target?.closest(ownedUi)) continue;
       if (target?.closest(tooltipUi)) {
         const card = target.closest('.MuiTooltip-popper');
@@ -130,6 +160,8 @@
       const changed = [...record.addedNodes, ...record.removedNodes];
       const external = changed.filter(node => !(node.nodeType === 1 && node.matches(ownedUi)));
       if (!external.length) continue;
+      if (record.target.getRootNode() === document && [...record.addedNodes].some(node =>
+        node.nodeType === 1 && (node.matches('forum-page') || node.querySelector('forum-page')))) newHost = true;
       const tooltips = external.map(node => node.nodeType === 1 &&
         (node.matches(tooltipUi) ? node : node.children.length === 1 && node.firstElementChild.matches(tooltipUi) ? node.firstElementChild : null));
       if (tooltips.every(Boolean)) {
@@ -137,10 +169,50 @@
           if (card.querySelector('.UserAvatarWithOnlineIndicator-root')) hideProfileDuringScroll(card);
         }
         if (profileCards.size || tooltips.some(node => node.querySelector('.UserAvatarWithOnlineIndicator-root'))) needsProfiles = true;
-      } else needsLayout = true;
+      } else {
+        // Style newly mounted posts before the browser paints the next frame.
+        // A full sync scans every post and is deliberately deferred while scrolling.
+        const primed = root.hasAttribute('data-gcv-active') &&
+          [...record.addedNodes].map(primeAddedContent);
+        if (!primed || record.removedNodes.length || !primed.length || !primed.every(Boolean)) needsLayout = true;
+      }
     }
+    if (needsSettings) syncNativeSettingsMenu();
     if (needsProfiles) queueProfileUpdate();
+    if (newHost && settingsReady && settings.enabled && isForum()) { sync(); return; }
+    if (needsLayout && settingsReady && settings.enabled && isForum() && document.body &&
+        !root.hasAttribute('data-gcv-active')) {
+      sync();
+      return;
+    }
     if (needsLayout) schedule();
+  }
+
+  // Work only on the inserted subtree. Complete appended items can be
+  // reconciled locally without scheduling a second whole-page pass.
+  function primeAddedContent(node) {
+    if (node.nodeType !== 1 || node.matches(ownedUi) || node.closest(tooltipUi)) return false;
+    const selector = '.PostRow-root, [role="row"][id^="row-"]';
+    const direct = node.matches(selector);
+    const candidates = direct ? [node] : [...node.querySelectorAll(selector)];
+    for (const candidate of candidates) {
+      if (candidate.matches('.PostRow-root')) {
+        if (candidate.hasAttribute('data-gcv-message') || candidate.children.length < 3 ||
+            !candidate.querySelector('.PostContent-root')) continue;
+        const prior = candidate.previousElementSibling;
+        const heading = prior?.querySelector('[data-gcv-author-identity]');
+        const time = prior?.querySelector('[data-gcv-author-time]');
+        const previous = heading ? { name: heading.textContent.trim(), moment: messageMoment(time), node: prior } : null;
+        markMessage(candidate, previous);
+      } else if (!candidate.hasAttribute('data-gcv-row') && candidate.querySelector('[id^="cell-Threads-"] a[href]')) {
+        markListRow(candidate);
+      }
+    }
+    // Insertions before existing posts can change grouping. Let the next
+    // regular sync reconcile them, along with list groups and new page wrappers.
+    if (!direct || node.nextElementSibling) return false;
+    if (node.matches('.PostRow-root[data-gcv-message]')) return true;
+    return node.hasAttribute('data-gcv-row') && finishAppendedListRow(node);
   }
 
   function hideProfileDuringScroll(card) {
@@ -154,8 +226,10 @@
     scrollHiddenCards.clear();
   }
 
-  function onScroll() {
+  function onScroll(event) {
     if (!root.hasAttribute('data-gcv-active')) return;
+    if (activeReactionCard && event?.composedPath?.().includes(activeReactionCard.node)) return;
+    if (activeReactionCard) closeReactionCard();
     if (!scrollActive) {
       scrollActive = true;
       for (const card of profileCards.keys()) hideProfileDuringScroll(card);
@@ -197,7 +271,7 @@
   function retainMarks(names) {
     const stale = new Map(names.map(name => [name, new Set()]));
     for (const node of forumQueryAll(names.map(name => '[' + name + ']').join(','))) {
-      for (const name of names) if (node.hasAttribute(name)) stale.get(name).add(node);
+      for (const attribute of node.attributes) stale.get(attribute.name)?.add(node);
     }
     pendingMarks = stale;
     return () => {
@@ -228,14 +302,33 @@
     }
   }
 
+  // Attaching a shadow root does not produce a document mutation. Watch the
+  // newly mounted host until its root is available, without scanning the page.
+  function watchForForumShadow(host) {
+    if (shadowWatchFrame) cancelAnimationFrame(shadowWatchFrame);
+    shadowWatchFrame = 0;
+    if (!host || host.shadowRoot || typeof requestAnimationFrame !== 'function') return;
+    const deadline = Date.now() + 10000;
+    const check = () => {
+      shadowWatchFrame = 0;
+      if (!host.isConnected) return;
+      if (host.shadowRoot) { sync(); return; }
+      if (Date.now() < deadline) shadowWatchFrame = requestAnimationFrame(check);
+    };
+    shadowWatchFrame = requestAnimationFrame(check);
+  }
+
   function attachForumRoot() {
     const host = document.querySelector('forum-page');
     const next = host?.shadowRoot || null;
     if (next === forumRoot && host === forumHost) {
       if (next && shadowStyle && shadowStyle.parentNode !== next) next.append(shadowStyle);
+      if (host && !next && !shadowWatchFrame) watchForForumShadow(host);
       return;
     }
+    closeReactionCard();
     shadowObserver?.disconnect();
+    reactionObserver?.disconnect();
     forumRoot?.removeEventListener('click', onComposerClick, true);
     forumRoot?.removeEventListener('input', onEditorInput);
     forumRoot?.removeEventListener('change', onEditorInput);
@@ -248,17 +341,39 @@
         'data-gcv-list-filters', 'data-gcv-thread-search']) forumHost.removeAttribute(name);
     }
     shadowStyle?.remove();
+    hostTokenObserver?.disconnect();
     forumHost = host;
     forumRoot = next;
     shadowStyle = null;
+    if (host) {
+      hostTokenObserver = new MutationObserver(() => {
+        if (settingsReady && isForum()) sync();
+      });
+      hostTokenObserver.observe(host, { attributes: true, attributeFilter: ['token'] });
+    }
+    watchForForumShadow(host);
     if (forumRoot) {
       // The forum is a custom element. Document styles cannot cross its shadow root.
       shadowStyle = element('style');
       shadowStyle.setAttribute('data-gcv-styles', '');
       shadowStyle.textContent = shadowCss;
-      forumRoot.append(shadowStyle);
+      forumRoot.prepend(shadowStyle);
       shadowObserver = new MutationObserver(onForumMutations);
       shadowObserver.observe(forumRoot, { childList: true, subtree: true });
+      reactionObserver = new MutationObserver(records => {
+        const messages = new Set();
+        for (const record of records) {
+          const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+          const action = target?.closest('[data-gcv-action-kind="like"], [data-gcv-reactions]');
+          const message = action?.closest('[data-gcv-message]');
+          if (message) messages.add(message);
+        }
+        for (const message of messages) syncMessageReaction(message);
+      });
+      reactionObserver.observe(forumRoot, {
+        subtree: true, attributes: true, characterData: true,
+        attributeFilter: ['aria-pressed', 'aria-checked', 'aria-label', 'checked', 'disabled']
+      });
       forumRoot.addEventListener('click', onComposerClick, true);
       forumRoot.addEventListener('input', onEditorInput);
       forumRoot.addEventListener('change', onEditorInput);
@@ -279,7 +394,7 @@
   function findLink(href, nav) {
     const links = nav ? [...nav.querySelectorAll('a[href]')] : forumQueryAll('a[href]');
     return links.find(link => {
-      if (link.closest('#gcv-shell')) return false;
+      if (link.closest('#gcv-shell, [data-gcv-tracker-ui]')) return false;
       if (link.getAttribute('href') === href) return true;
       try {
         const url = new URL(link.href, location.href);
@@ -289,6 +404,7 @@
   }
 
   function navigate(href) {
+    closeDirectConversation();
     const link = findLink(href);
     if (link) link.click();
     else {
@@ -322,10 +438,11 @@
     const target = new URL(href, location.href);
     const current = new URL(location.href);
     return current.pathname === target.pathname &&
-      current.searchParams.get('filter') === target.searchParams.get('filter');
+      current.searchParams.get('filter') === target.searchParams.get('filter') &&
+      current.searchParams.get('gcv') === target.searchParams.get('gcv');
   }
 
-  let shell, rail, menuButton, themeMenu, themeButton, scrim, nativeNav, nativeLayout, nativeShell, nativeHeader, appRoot;
+  let shell, rail, menuButton, themeMenu, themeButton, tabMenuItem, scrim, nativeNav, nativeLayout, nativeShell, nativeHeader, appRoot;
   let toolRail, toolsMenu, helpMenu, toolsButton, helpButton, themeChip, themeOpener;
   let paneHeader, paneTitle, paneAvatar, paneBack, paneDetails, composeLaunch, composeFormat;
   let composePlus, composeEmoji, composeImage, composeAttach, composeAddMenu, composeOptions, composeOptionsMenu;
@@ -337,15 +454,25 @@
   let navSignature = '', pendingSearch = null, pendingUntil = 0, scheduled = false;
   let currentAccount = null, currentAccountToken = null, accountRequest = 0;
   let accountRetryTimer = 0, accountRetryDelay = 30000;
+  let directConversations = [], directToken = null, directRequest = 0, directState = 'idle', directError = '';
+  let chatAccount = null, chatAccountRequest = 0, directWarning = '';
+  let directRetryTimer = 0, directRetryDelay = 15000;
+  const directBatchSize = 5;
+  let directVisible = directBatchSize;
+  let directLoadedAt = 0, directOffset = 0, directFailedOffset = 0, directHasMore = false, tabIdentity = null, tabObserver = null;
+  let directPane = null, directNativeHost = null, directPaneId = '', directPaneRoute = '', directWatch = 0;
+  let directDecorCleanup = null;
+  let directPaneTitle, directPaneAvatar, directPaneBody, directPaneStatus, directPaneFallback, directPaneBack;
   let layoutStatus = '';
   let pendingComposerTool = '';
 
   // The forum custom element receives the same session token used by the
-  // forum's GraphQL client. Keep it in memory and send it only to that client’s
-  // fixed endpoint. Never persist it or include it in diagnostics.
+  // forum and chat GraphQL clients. Keep it in memory and send it only to
+  // their fixed endpoints. Never persist it or include it in diagnostics.
   function syncCurrentAccount() {
     const token = location.origin === 'https://app.guardyoureyes.com'
       ? forumHost?.getAttribute('token') || null : null;
+    syncDirectConversations(token);
     if (token === currentAccountToken) return;
     currentAccountToken = token;
     currentAccount = null;
@@ -355,22 +482,275 @@
     if (token) loadCurrentAccount(token, request);
   }
 
-  async function loadCurrentAccount(token, request) {
-    try {
-      const response = await fetch('https://app.forum.app.guardyoureyes.com/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', authorization: 'Bearer ' + token },
-        body: JSON.stringify({ query: 'query ForumChatViewCurrentUser { currentUser { id username } }' }),
-        credentials: 'omit', redirect: 'error'
+  const chatEndpoint = 'https://api.chat.app.guardyoureyes.com/graphql';
+  const chatPageSize = 20;
+  function chatQuery(accountOnly) {
+    if (accountOnly) return 'query ForumChatViewChatAccount { currentUser { id username } }';
+    // The native client omits offset on the first page. Passing zero causes
+    // the chat service to reject the request with BAD_REQUEST.
+    return `query MyConversations($limit: Int!, $offset: Int, $searchTerm: String) {
+      myConversations(limit: $limit, offset: $offset, searchTerm: $searchTerm) {
+        id type unreadMessageCount
+        conversationToUser { isHidden }
+        participants { id username }
+      }
+    }`;
+  }
+
+  // Userscript sandboxes and extension content scripts can have a different
+  // network origin. Use the manager's request API or the extension worker.
+  function requestChatData(token, offset = 0, accountOnly = false) {
+    const variables = accountOnly ? undefined : { limit: chatPageSize, ...(offset > 0 ? { offset } : {}) };
+    const body = JSON.stringify({
+      operationName: accountOnly ? 'ForumChatViewChatAccount' : 'MyConversations',
+      query: chatQuery(accountOnly), variables
+    });
+    const request = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest
+      : typeof GM !== 'undefined' && typeof GM.xmlHttpRequest === 'function' ? GM.xmlHttpRequest.bind(GM) : null;
+    if (isUserscript && request) {
+      return new Promise((resolve, reject) => {
+        request({
+          method: 'POST', url: chatEndpoint, timeout: 15000, anonymous: true, redirect: 'error',
+          headers: { 'Content-Type': 'application/json', authorization: 'Bearer ' + token },
+          data: body,
+          onload: response => {
+            if (response.status < 200 || response.status >= 300) {
+              reject(new Error('Chat service returned HTTP ' + response.status));
+              return;
+            }
+            try { resolve(JSON.parse(response.responseText)); }
+            catch (_) { reject(new Error('Invalid chat response')); }
+          },
+          onerror: () => reject(new Error('Chat request failed')),
+          ontimeout: () => reject(new Error('Chat request timed out'))
+        });
       });
+    }
+    if (!isUserscript && api?.runtime?.id && api.runtime.sendMessage) {
+      const message = { type: accountOnly ? 'gcv-chat-account' : 'gcv-chat-conversations', token, offset };
+      const result = globalThis.browser
+        ? api.runtime.sendMessage(message)
+        : new Promise((resolve, reject) => api.runtime.sendMessage(message, response => {
+          if (api.runtime.lastError) reject(new Error('Chat worker unavailable'));
+          else resolve(response);
+        }));
+      return Promise.resolve(result).then(response => {
+        if (!response?.ok) {
+          const status = Number(response?.status);
+          throw new Error(status >= 100 && status <= 599 ? 'Chat service returned HTTP ' + status : 'Chat request failed');
+        }
+        return response.data;
+      });
+    }
+    return fetch(chatEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', authorization: 'Bearer ' + token },
+      body, credentials: 'omit', redirect: 'error'
+    }).then(response => {
+      if (!response.ok) throw new Error('Chat service returned HTTP ' + response.status);
+      return response.json();
+    });
+  }
+
+  // The chat client uses its own user IDs. Fetch its identity independently so
+  // an account error cannot discard an otherwise valid conversation list.
+  function syncChatAccount(token) {
+    const request = ++chatAccountRequest;
+    chatAccount = null;
+    if (!token) return;
+    Promise.resolve().then(() => requestChatData(token, 0, true)).then(result => {
+      if (request !== chatAccountRequest || directToken !== token) return;
+      const user = result?.data?.currentUser;
+      if (!user || (user.id == null && !user.username)) return;
+      chatAccount = { id: user.id == null ? '' : String(user.id), username: user.username || '' };
+      refreshDirectRail();
+    }).catch(() => { /* The forum identity can still identify the other participant. */ });
+  }
+
+  function refreshDirectRail() {
+    navSignature = '';
+    if (shell && root.hasAttribute('data-gcv-active')) renderRail(nativeNav);
+  }
+
+  function directConversationName(participants) {
+    const users = Array.isArray(participants) ? participants.filter(Boolean) : [];
+    const self = chatAccount || currentAccount;
+    const others = users.filter(user => {
+      if (chatAccount?.id) return String(user.id) !== chatAccount.id;
+      return !self?.username || String(user.username || '').toLowerCase() !== self.username.toLowerCase();
+    });
+    return (others.length ? others : users).map(user => user.username).filter(Boolean).join(', ') || 'Direct message';
+  }
+
+  function chatResponseError(result) {
+    const error = Array.isArray(result?.errors) ? result.errors[0] : null;
+    if (error?.extensions?.code === 'UNAUTHENTICATED') return 'Chat session was rejected';
+    const code = error?.extensions?.code;
+    const safeCode = ['FORBIDDEN', 'GRAPHQL_VALIDATION_FAILED', 'BAD_USER_INPUT',
+      'INTERNAL_SERVER_ERROR', 'BAD_REQUEST'].includes(code) ? code : '';
+    return safeCode ? 'Chat query failed (' + safeCode + ')' : 'Chat response contained no conversations';
+  }
+
+  // The site's chat widget uses this GraphQL service and the same session
+  // token. Request only the conversation metadata needed for the sidebar.
+  function syncDirectConversations(token, force = false, offset = 0) {
+    if (token !== directToken) {
+      destroyDirectConversation();
+      clearTimeout(directRetryTimer);
+      directRetryDelay = 15000;
+      directToken = token;
+      directConversations = [];
+      directState = 'idle';
+      directError = '';
+      directWarning = '';
+      directLoadedAt = 0;
+      directOffset = 0;
+      directHasMore = false;
+      directVisible = directBatchSize;
+      directRequest++;
+      navSignature = '';
+      syncChatAccount(token);
+    }
+    if (!token || directState === 'loading' || (!force && Date.now() - directLoadedAt < 60000)) return;
+    clearTimeout(directRetryTimer);
+    const request = ++directRequest;
+    directState = 'loading';
+    directLoadedAt = Date.now();
+    Promise.resolve().then(() => requestChatData(token, offset)).then(result => {
+      if (!Array.isArray(result?.data?.myConversations)) throw new Error(chatResponseError(result));
+      if (request !== directRequest || forumHost?.getAttribute('token') !== token) return;
+      const page = result.data.myConversations;
+      const conversations = page.filter(item =>
+        item?.id != null && item.type === 'Direct' && item.conversationToUser?.isHidden === false
+      ).map(item => ({
+        id: String(item.id),
+        participants: item.participants || [],
+        unread: Number(item.unreadMessageCount) || 0
+      }));
+      if (offset) {
+        directConversations = [...directConversations, ...conversations.filter(item =>
+          !directConversations.some(existing => existing.id === item.id))];
+        directOffset = offset + page.length;
+        directHasMore = page.length === chatPageSize;
+      } else if (directOffset > chatPageSize && page.length === chatPageSize) {
+        // Refresh the first page without discarding chats already loaded.
+        const firstIds = new Set(conversations.map(item => item.id));
+        directConversations = [...conversations, ...directConversations.filter(item => !firstIds.has(item.id))];
+      } else {
+        directConversations = conversations;
+        directOffset = page.length;
+        directHasMore = page.length === chatPageSize;
+      }
+      directState = 'ready';
+      directError = '';
+      directWarning = result.errors?.length ? 'Some chats could not be loaded' : '';
+      directRetryDelay = 15000;
+    }).catch(error => {
+      if (request !== directRequest) return;
+      directState = 'error';
+      directFailedOffset = offset;
+      directError = ['Chat session was rejected', 'Chat request timed out', 'Invalid chat response',
+        'Chat response contained no conversations'].includes(error?.message) ||
+        /^Chat query failed \((FORBIDDEN|GRAPHQL_VALIDATION_FAILED|BAD_USER_INPUT|INTERNAL_SERVER_ERROR|BAD_REQUEST)\)$/.test(error?.message || '') ||
+        /^Chat service returned HTTP \d{3}$/.test(error?.message || '') ? error.message : 'Chat request failed';
+      if (directError !== 'Chat session was rejected' && !/FORBIDDEN|GRAPHQL_VALIDATION_FAILED|BAD_USER_INPUT|HTTP 4\d\d/.test(directError)) {
+        directRetryTimer = setTimeout(() => {
+          if (settings.enabled && directToken === token) syncDirectConversations(token, true, offset);
+        }, directRetryDelay);
+        directRetryDelay = Math.min(directRetryDelay * 2, 300000);
+      }
+    }).finally(() => {
+      if (request !== directRequest) return;
+      refreshDirectRail();
+    });
+  }
+
+  function enforceTabIcon() {
+    if (!tabIdentity || !document.head) return;
+    // Browsers may prefer GYE's explicit 16px or 32px icons over an
+    // additional unsized link. Temporarily retire every native icon.
+    for (const link of document.head.querySelectorAll('link[rel~="icon" i]')) {
+      if (link === tabIdentity.icon) continue;
+      tabIdentity.originalIcons.set(link, link.getAttribute('rel'));
+      link.setAttribute('rel', 'gcv-original-icon');
+    }
+    if (!tabIdentity.icon.isConnected) document.head.append(tabIdentity.icon);
+  }
+
+  function applyTabIdentity() {
+    if (!document.head) return;
+    if (!tabIdentity) {
+      const icon = element('link');
+      icon.rel = 'icon';
+      icon.type = 'image/png';
+      icon.setAttribute('sizes', '64x64');
+      icon.href = artwork['chat-favicon'];
+      icon.setAttribute('data-gcv-tab-icon', '');
+      tabIdentity = { title: document.title, icon, originalIcons: new Map() };
+      tabObserver = new MutationObserver(() => {
+        if (!tabIdentity || !settings.tabDisguise || !isForum()) return;
+        if (document.title !== 'Chat - Google Chat') {
+          tabIdentity.title = document.title;
+          document.title = 'Chat - Google Chat';
+        }
+        enforceTabIcon();
+      });
+      tabObserver.observe(document.head, {
+        childList: true, subtree: true, characterData: true, attributes: true,
+        attributeFilter: ['href', 'rel', 'sizes', 'type']
+      });
+    }
+    if (document.title !== 'Chat - Google Chat') document.title = 'Chat - Google Chat';
+    enforceTabIcon();
+  }
+
+  function restoreTabIdentity() {
+    if (!tabIdentity) return;
+    tabObserver?.disconnect();
+    if (document.title !== 'Chat - Google Chat') tabIdentity.title = document.title;
+    tabIdentity.icon.remove();
+    for (const [link, rel] of tabIdentity.originalIcons) {
+      if (link.getAttribute('rel') === 'gcv-original-icon') link.setAttribute('rel', rel);
+    }
+    document.title = tabIdentity.title;
+    tabIdentity = tabObserver = null;
+  }
+
+  let forumAccountLookup = null, forumAccountLookupToken = '';
+  function fetchForumAccount(token) {
+    if (forumAccountLookup && forumAccountLookupToken === token) return forumAccountLookup;
+    forumAccountLookupToken = token;
+    const lookup = fetch('https://app.forum.app.guardyoureyes.com/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', authorization: 'Bearer ' + token },
+      body: JSON.stringify({ query: 'query ForumChatViewCurrentUser { currentUser { id username } }' }),
+      credentials: 'omit', redirect: 'error'
+    }).then(async response => {
       if (!response.ok) throw new Error('Account lookup failed');
       const result = await response.json();
-      if (result.errors?.length) throw new Error('Account lookup failed');
+      if (result.errors?.length || result.data?.currentUser?.id == null) throw new Error('Account lookup failed');
+      return result.data.currentUser;
+    });
+    forumAccountLookup = lookup;
+    lookup.catch(() => { if (forumAccountLookup === lookup) forumAccountLookup = null; });
+    return lookup;
+  }
+
+  async function loadCurrentAccount(token, request) {
+    try {
+      const user = await fetchForumAccount(token);
       if (request !== accountRequest || forumHost?.getAttribute('token') !== token) return;
-      const user = result.data?.currentUser;
       currentAccount = user && typeof user.username === 'string' && user.username.trim()
         ? { id: user.id == null ? '' : String(user.id), username: user.username.trim() } : null;
-      schedule();
+      if (directConversations.length && !chatAccount) refreshDirectRail();
+      // Alignment is independent of page layout. Update it immediately even
+      // during a scroll, without rescanning or rebuilding the conversation.
+      if (root.hasAttribute('data-gcv-active')) {
+        for (const message of forumQueryAll('[data-gcv-message]')) {
+          const heading = message.querySelector('[data-gcv-author-identity]');
+          markBoolean(message, 'data-gcv-mine', isCurrentAuthor(heading?.textContent.trim(), heading?.querySelector('a[href]')));
+        }
+      }
     } catch (_) {
       if (request !== accountRequest) return;
       // Retry temporary failures without issuing a request on every DOM change.
@@ -396,15 +776,136 @@
 
   function saveSettings() {
     if (isUserscript) {
-      GM_setValue('settings', { enabled: settings.enabled, theme: settings.theme });
+      GM_setValue('settings', { enabled: settings.enabled, theme: settings.theme, tabDisguise: settings.tabDisguise });
       return;
     }
     const storage = api?.storage?.local;
     if (!storage) return;
     try {
-      const result = storage.set({ enabled: settings.enabled, theme: settings.theme });
+      const result = storage.set({ enabled: settings.enabled, theme: settings.theme, tabDisguise: settings.tabDisguise });
       if (result?.catch) result.catch(() => {});
     } catch (_) { /* The theme still works for this page. */ }
+  }
+
+  function setTabDisguise(enabled) {
+    settings.tabDisguise = enabled;
+    if (enabled && isForum()) applyTabIdentity();
+    else restoreTabIdentity();
+    saveSettings();
+    if (tabMenuItem) tabMenuItem.setAttribute('aria-checked', String(enabled));
+    syncNativeSettingsMenu();
+  }
+
+  function setChatLayout(enabled) {
+    if (!enabled && themeMenu) closeThemeMenu();
+    if (enabled) {
+      // Let the site's account popover dismiss before replacing the header.
+      const popup = document.querySelector('[data-gcv-native-settings]')?.closest('.MenuSurface-paper');
+      popup?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      document.body?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    }
+    settings.enabled = enabled;
+    saveSettings();
+    sync();
+  }
+
+  function cleanNativeClone(node) {
+    for (const item of [node, ...node.querySelectorAll('*')]) {
+      for (const attribute of ['id', 'name', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls']) {
+        item.removeAttribute(attribute);
+      }
+    }
+    return node;
+  }
+
+  function replaceNativeIcon(container, name) {
+    const previous = container.querySelector('svg');
+    if (!previous) return;
+    const replacement = icon(name);
+    replacement.setAttribute('class', previous.getAttribute('class') || 'MuiSvgIcon-root');
+    replacement.setAttribute('focusable', 'false');
+    previous.replaceWith(replacement);
+  }
+
+  function nativeSettingsControls(menu, options) {
+    // Reuse the site's own menu row and switch classes so theme, spacing,
+    // hover states and switch colors follow the current GYE theme.
+    const rowTemplate = options.find(node => node.matches('a.MuiButtonBase-root') && node.querySelector('.MuiPaper-root p'));
+    let layout;
+    if (rowTemplate) {
+      layout = cleanNativeClone(rowTemplate.cloneNode(true));
+      for (const attribute of ['href', 'target', 'rel']) layout.removeAttribute(attribute);
+      layout.setAttribute('role', 'button');
+      layout.tabIndex = 0;
+      layout.querySelector('.MuiPaper-root p').textContent = 'Show Google Chat';
+      replaceNativeIcon(layout, 'chat');
+      layout.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          layout.click();
+        }
+      });
+    } else {
+      layout = element('button', 'gcv-native-fallback-row', 'Show Google Chat');
+      layout.type = 'button';
+    }
+    layout.setAttribute('data-gcv-layout-switch', '');
+    layout.setAttribute('data-gcv-native-settings', 'layout');
+    layout.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      setChatLayout(true);
+    });
+    const template = menu.querySelector('label.MuiFormControlLabel-root .MuiSwitch-root')?.closest('label');
+    let label, checkbox;
+    if (template) {
+      label = cleanNativeClone(template.cloneNode(true));
+      checkbox = label.querySelector('input[type="checkbox"]');
+      const text = label.querySelectorAll('.MuiTypography-body2');
+      if (text[0]) text[0].textContent = 'Disguise browser tab';
+      if (text[1]) text[1].textContent = 'Use the Google Chat tab title and icon';
+      replaceNativeIcon(label, 'tab');
+    }
+    if (!checkbox) {
+      label = element('label', 'gcv-native-fallback-switch');
+      checkbox = element('input');
+      checkbox.type = 'checkbox';
+      const caption = element('span', 'gcv-native-switch-label');
+      caption.append(element('span', '', 'Disguise browser tab'),
+        element('small', '', 'Use the Google Chat tab title and icon'));
+      label.append(caption, checkbox, element('span', 'gcv-native-switch-track'));
+    }
+    checkbox.setAttribute('aria-label', 'Disguise browser tab');
+    checkbox.addEventListener('change', () => setTabDisguise(checkbox.checked));
+    label.setAttribute('data-gcv-native-settings', 'tab');
+    // The account popup itself is a two-column profile grid. Its menu rows
+    // live in a nested container spanning that grid, alongside Journal and
+    // Log out. Inserting into the outer grid puts the controls side by side.
+    return { parent: rowTemplate?.parentElement || template?.parentElement || menu, controls: [layout, label] };
+  }
+
+  function syncNativeSettingsMenu() {
+    const existing = [...document.querySelectorAll('[data-gcv-native-settings]')];
+    if (!settingsReady || settings.enabled || !isForum()) {
+      existing.forEach(node => node.remove());
+      return;
+    }
+    for (const menu of document.querySelectorAll('.MenuSurface-paper')) {
+      const options = [...menu.querySelectorAll('a, button, [role="button"]')];
+      if (!options.some(node => node.textContent.trim() === 'Manage Account') ||
+          !options.some(node => node.textContent.trim() === 'Log out')) continue;
+      menu.setAttribute('data-gcv-native-account-popup', '');
+      let controls = menu.querySelector('[data-gcv-native-settings="tab"]');
+      if (!controls || !menu.querySelector('[data-gcv-native-settings="layout"]')) {
+        menu.querySelectorAll('[data-gcv-native-settings]').forEach(node => node.remove());
+        const additions = nativeSettingsControls(menu, options);
+        additions.parent.append(...additions.controls);
+        controls = additions.controls[1];
+      }
+      const checkbox = controls.querySelector('input');
+      if (checkbox.checked !== settings.tabDisguise) checkbox.checked = settings.tabDisguise;
+      controls.querySelector('.MuiSwitch-switchBase')?.classList.toggle('Mui-checked', settings.tabDisguise);
+    }
   }
 
   function applyTheme() {
@@ -416,6 +917,7 @@
         item.setAttribute('aria-checked', String(item.dataset.theme === settings.theme));
       }
     }
+    tabMenuItem?.setAttribute('aria-checked', String(settings.tabDisguise));
     const chipLabel = themeChip?.querySelector('span');
     const label = settings.theme[0].toUpperCase() + settings.theme.slice(1);
     if (chipLabel && chipLabel.textContent !== label) chipLabel.textContent = label;
@@ -608,14 +1110,14 @@
     if (shell?.isConnected) return;
     shell = element('div');
     shell.id = 'gcv-shell';
-    shell.dataset.gcvVersion = '0.14.4';
+    shell.dataset.gcvVersion = '0.14.18';
     const header = element('header', 'gcv-top');
     menuButton = button('Toggle navigation', 'menu', toggleRail);
     menuButton.setAttribute('aria-controls', 'gcv-rail');
     menuButton.setAttribute('aria-expanded', matchMedia('(max-width: 780px)').matches ? 'false' : 'true');
     const brand = element('a', 'gcv-brand');
     brand.href = '/forum/threads';
-    brand.title = 'Guard Their Eyes 0.14.4';
+    brand.title = 'Guard Their Eyes 0.14.18';
     brand.setAttribute('aria-label', 'Chat home');
     brand.append(chatMark());
     brand.addEventListener('click', event => {
@@ -652,11 +1154,12 @@
     themeChip.append(element('i', 'gcv-theme-dot'), element('span', '', 'System'), icon('next'));
     themeChip.setAttribute('aria-haspopup', 'menu');
     themeChip.setAttribute('aria-expanded', 'false');
-    themeButton = button('Appearance', 'settings', () => toggleHeaderMenu(themeMenu, themeButton));
+    themeButton = button('Settings', 'settings', () => toggleHeaderMenu(themeMenu, themeButton));
     themeButton.setAttribute('aria-haspopup', 'menu');
     themeButton.setAttribute('aria-expanded', 'false');
     themeMenu = element('div', 'gcv-theme-menu');
     themeMenu.setAttribute('role', 'menu');
+    themeMenu.setAttribute('aria-label', 'Settings');
     themeMenu.hidden = true;
     for (const [value, label] of [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']]) {
       const item = element('button', '', label);
@@ -672,10 +1175,23 @@
       });
       themeMenu.append(item);
     }
+    tabMenuItem = button('Disguise browser tab', 'tab', () => {
+      setTabDisguise(!settings.tabDisguise);
+      closeThemeMenu();
+      themeOpener?.focus();
+    }, 'gcv-menu-action');
+    tabMenuItem.setAttribute('role', 'menuitemcheckbox');
+    tabMenuItem.setAttribute('aria-checked', String(settings.tabDisguise));
+    const tabLabel = element('span', 'gcv-settings-label');
+    tabLabel.append(element('span', '', 'Disguise browser tab'),
+      element('small', '', 'Use the Google Chat tab title and icon'));
+    tabMenuItem.append(tabLabel);
+    const tabSwitch = element('span', 'gcv-settings-switch');
+    tabSwitch.setAttribute('aria-hidden', 'true');
+    tabMenuItem.append(tabSwitch);
+    themeMenu.append(tabMenuItem);
     const original = button('Show original forum', 'original', () => {
-      settings.enabled = false;
-      saveSettings();
-      sync();
+      setChatLayout(false);
     }, 'gcv-menu-action');
     original.setAttribute('role', 'menuitem');
     original.append(element('span', '', 'Show original forum'));
@@ -698,12 +1214,12 @@
     helpMenu.hidden = true;
     const helpClose = button('Close help', 'close', () => { closeHeaderMenus(); helpButton.focus(); });
     helpMenu.append(helpClose, element('strong', '', 'Chat view help'),
-      element('p', '', 'Search chat finds forum threads and posts. Use Thread on a list to show sorting and filters. Appearance changes colors or restores the original forum.'));
-    toolsButton = button('Forum shortcuts', 'apps', () => toggleHeaderMenu(toolsMenu, toolsButton));
+      element('p', '', 'Search chat finds forum threads and posts. Use Thread on a list to show sorting and filters. Settings changes colors, tab disguise, or the forum layout.'));
+    toolsButton = button('Apps', 'apps', () => toggleHeaderMenu(toolsMenu, toolsButton));
     toolsButton.setAttribute('aria-expanded', 'false');
     toolsMenu = element('div', 'gcv-header-popover gcv-tools-popover');
     toolsMenu.setAttribute('role', 'navigation');
-    toolsMenu.setAttribute('aria-label', 'Forum shortcuts');
+    toolsMenu.setAttribute('aria-label', 'Apps');
     toolsMenu.hidden = true;
     actions.append(themeChip, helpButton, themeButton, toolsButton, profile, themeMenu, helpMenu, toolsMenu);
     header.append(menuButton, brand, search, actions);
@@ -711,7 +1227,7 @@
     rail.id = 'gcv-rail';
     rail.setAttribute('aria-label', 'Chat navigation');
     toolRail = element('aside', 'gcv-tool-rail');
-    toolRail.setAttribute('aria-label', 'Forum shortcuts');
+    toolRail.setAttribute('aria-label', 'More apps');
     scrim = button('Close navigation', null, closeMobileRail, 'gcv-scrim');
     paneHeader = element('header', 'gcv-pane-header');
     paneHeader.hidden = true;
@@ -891,34 +1407,439 @@
     return details;
   }
 
-  function shortcutLink(href, label, glyph, color, compact) {
+  // GYE's full-page chat and its popup share the same native conversation
+  // editor. Mount one instance on demand so sending, replies and attachments
+  // continue to use the site's own controls and session.
+  const nativeChatStyle = /* @gcv-direct-css */ '';
+
+  // The chat editor belongs to GYE. Annotate its message elements without
+  // replacing React children, and delegate actions to the native menu.
+  function decorateNativeChat(shadow) {
+    const tools = element('div', 'gcv-direct-tools');
+    tools.hidden = true;
+    tools.setAttribute('role', 'toolbar');
+    tools.setAttribute('aria-label', 'Message actions');
+    let active = null, hideTimer = 0, actionTimer = 0, frame = 0;
+    let marks = new Map();
+    const hide = () => {
+      clearTimeout(hideTimer);
+      tools.hidden = true;
+      active = null;
+    };
+    const laterHide = () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(hide, 150);
+    };
+    const nativeTrigger = bubble => bubble?.querySelector(
+      '[data-gcv-dm-native-menu] > button.MuiIconButton-root'
+    );
+    const openMenu = () => {
+      const trigger = nativeTrigger(active);
+      if (trigger?.isConnected) trigger.click();
+    };
+    const reply = () => {
+      const bubble = active;
+      const trigger = nativeTrigger(bubble);
+      if (!trigger?.isConnected) return;
+      const previousItems = new Set([
+        ...shadow.querySelectorAll('[role="menuitem"]'),
+        ...document.querySelectorAll('[role="menuitem"]')
+      ]);
+      trigger.click();
+      clearTimeout(actionTimer);
+      let attempts = 0;
+      const findReply = () => {
+        if (!bubble.isConnected || ++attempts > 20) return;
+        const menu = bubble.querySelector('[data-gcv-dm-native-menu]');
+        const items = [
+          ...(menu?.querySelectorAll('[role="menuitem"]') || []),
+          ...shadow.querySelectorAll('[role="menuitem"]'),
+          ...document.querySelectorAll('[role="menuitem"]')
+        ];
+        const item = items.find(node => !previousItems.has(node) && /^reply$/i.test(node.textContent.trim()));
+        if (item) { item.click(); hide(); return; }
+        actionTimer = setTimeout(findReply, 30);
+      };
+      actionTimer = setTimeout(findReply, 30);
+    };
+    const actions = element('div', 'gcv-direct-tool-actions');
+    actions.append(
+      button('Reply', 'reply', reply),
+      button('More message actions', 'more', openMenu)
+    );
+    tools.append(button('Add reaction', 'emoji', openMenu), actions);
+    directPaneBody.append(tools);
+    const show = bubble => {
+      if (!nativeTrigger(bubble)) return;
+      clearTimeout(hideTimer);
+      active = bubble;
+      tools.hidden = false;
+      tools.firstElementChild.hidden = bubble.hasAttribute('data-gcv-dm-mine');
+      const bounds = bubble.getBoundingClientRect();
+      const pane = directPaneBody.getBoundingClientRect();
+      const width = tools.offsetWidth || 112;
+      const edge = bubble.hasAttribute('data-gcv-dm-mine') ? bounds.right - width : bounds.left;
+      tools.style.left = Math.max(4, Math.min(edge - pane.left, pane.width - width - 4)) + 'px';
+      tools.style.top = Math.max(0, bounds.top - pane.top - 36) + 'px';
+    };
+    const over = event => {
+      const bubble = event.target.closest?.('[data-gcv-dm-bubble]');
+      if (bubble && bubble !== active) show(bubble);
+      else if (bubble) clearTimeout(hideTimer);
+    };
+    const out = event => {
+      if (event.pointerType === 'touch') return;
+      if (active && !active.contains(event.relatedTarget) && !tools.contains(event.relatedTarget)) laterHide();
+    };
+    const touch = event => { if (event.pointerType === 'touch') over(event); };
+    const outside = event => {
+      if (active && !event.composedPath().includes(active) && !event.composedPath().includes(tools)) hide();
+    };
+    const enterTools = () => clearTimeout(hideTimer);
+    const leaveTools = event => {
+      if (!active?.contains(event.relatedTarget) && !tools.contains(event.relatedTarget)) laterHide();
+    };
+    const annotate = () => {
+      frame = 0;
+      const next = new Map();
+      const mark = (node, attr, value = '') => {
+        if (!node) return;
+        if (!next.has(node)) next.set(node, new Set());
+        next.get(node).add(attr);
+        if (node.getAttribute(attr) !== value) node.setAttribute(attr, value);
+      };
+      let previous = null;
+      for (const bubble of shadow.querySelectorAll(
+        '[data-testid="virtuoso-item-list"] .MuiBox-root > .MuiPaper-root'
+      )) {
+        const row = bubble.parentElement;
+        const body = bubble.firstElementChild;
+        if (!body) continue;
+        const footer = [...body.children].find(child => child.querySelector(':scope > .MuiTypography-caption'));
+        const time = footer?.querySelector(':scope > .MuiTypography-caption');
+        if (!time) continue;
+        const menu = [...body.children].find(child => child.querySelector(':scope > button.MuiIconButton-root'));
+        const content = footer.previousElementSibling;
+        if (!content || content === menu) continue;
+        const avatar = row.querySelector(':scope > .UserAvatarWithOnlineIndicator-root');
+        const mine = !avatar;
+        const name = mine ? 'You' : avatar.getAttribute('aria-label') ||
+          avatar.querySelector('[aria-label], img[alt]')?.getAttribute('aria-label') ||
+          avatar.querySelector('img[alt]')?.getAttribute('alt') || directPaneTitle.textContent;
+        const portrait = avatar?.querySelector('img[src]');
+        if (portrait && directPaneAvatar && !directPaneAvatar.querySelector('img')) {
+          const image = document.createElement('img');
+          image.src = portrait.src;
+          image.alt = '';
+          directPaneAvatar.replaceChildren(image);
+        }
+        mark(row, 'data-gcv-dm-row');
+        mark(bubble, 'data-gcv-dm-bubble');
+        mark(bubble, 'data-gcv-dm-heading', name + ' · ' + time.textContent.trim());
+        if (mine) mark(bubble, 'data-gcv-dm-mine');
+        const item = bubble.closest('[data-item-index], [data-index]') || row;
+        const stamp = time.textContent.trim();
+        if (previous && item.previousElementSibling === previous.item &&
+            name === previous.name && stamp && stamp === previous.stamp) {
+          mark(bubble, 'data-gcv-dm-continuation');
+          mark(previous.bubble, 'data-gcv-dm-continues');
+        }
+        previous = { bubble, item, name, stamp };
+        mark(content, 'data-gcv-dm-content');
+        mark(footer, 'data-gcv-dm-footer');
+        mark(time, 'data-gcv-dm-time');
+        if (menu) mark(menu, 'data-gcv-dm-native-menu');
+        const quote = content.previousElementSibling;
+        if (quote && quote !== menu && quote.querySelector('.MuiTypography-root')) mark(quote, 'data-gcv-dm-quote');
+      }
+      for (const [node, attrs] of marks) {
+        for (const attr of attrs) if (!next.get(node)?.has(attr)) node.removeAttribute(attr);
+      }
+      marks = next;
+      if (active && (!active.isConnected || !nativeTrigger(active))) hide();
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(annotate);
+    };
+    const observer = new MutationObserver(records => {
+      if (records.some(record => record.target.closest?.('[data-testid="virtuoso-item-list"]') ||
+        [...record.addedNodes].some(node => node.nodeType === 1 &&
+          (node.matches('[data-testid="virtuoso-item-list"]') || node.querySelector('[data-testid="virtuoso-item-list"]'))))) schedule();
+    });
+    observer.observe(shadow, { childList: true, subtree: true, characterData: true });
+    shadow.addEventListener('pointerover', over);
+    shadow.addEventListener('pointerout', out);
+    shadow.addEventListener('pointerdown', touch);
+    shadow.addEventListener('scroll', hide, true);
+    document.addEventListener('pointerdown', outside, true);
+    tools.addEventListener('pointerenter', enterTools);
+    tools.addEventListener('pointerleave', leaveTools);
+    tools.addEventListener('focusin', enterTools);
+    tools.addEventListener('focusout', leaveTools);
+    window.addEventListener('resize', hide);
+    annotate();
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      clearTimeout(hideTimer);
+      clearTimeout(actionTimer);
+      shadow.removeEventListener('pointerover', over);
+      shadow.removeEventListener('pointerout', out);
+      shadow.removeEventListener('pointerdown', touch);
+      shadow.removeEventListener('scroll', hide, true);
+      document.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('resize', hide);
+      tools.remove();
+    };
+  }
+
+  function closeDirectConversation(restoreFocus = false) {
+    if (!directPane || directPane.hidden) return;
+    directPane.hidden = true;
+    directPaneRoute = '';
+    refreshDirectRail();
+    if (restoreFocus) {
+      [...rail.querySelectorAll('.gcv-direct-link')].find(link => link.dataset.conversationId === directPaneId)
+        ?.focus({ preventScroll: true });
+    }
+  }
+
+  function destroyDirectConversation() {
+    clearTimeout(directWatch);
+    directWatch = 0;
+    directDecorCleanup?.();
+    directDecorCleanup = null;
+    directPane?.remove();
+    directPane = directNativeHost = null;
+    directPaneId = directPaneRoute = '';
+  }
+
+  function ensureDirectPane() {
+    if (directPane) return;
+    directPane = element('section', 'gcv-direct-pane');
+    directPane.setAttribute('aria-label', 'Direct message');
+    directPane.hidden = true;
+    const header = element('div', 'gcv-direct-pane-header');
+    directPaneBack = button('Back to forum', 'back', () => closeDirectConversation(true));
+    directPaneAvatar = element('span', 'gcv-pane-avatar');
+    directPaneAvatar.setAttribute('aria-hidden', 'true');
+    directPaneTitle = element('span', 'gcv-pane-title gcv-direct-pane-title');
+    header.append(directPaneBack, directPaneAvatar, directPaneTitle);
+    directPaneBody = element('div', 'gcv-direct-pane-body');
+    directPaneStatus = element('div', 'gcv-direct-pane-status');
+    directPaneStatus.setAttribute('role', 'status');
+    directPaneFallback = element('a', 'gcv-direct-pane-fallback', 'Open in GYE chats');
+    directPaneFallback.hidden = true;
+    directPaneBody.append(directPaneStatus, directPaneFallback);
+    directPane.append(header, directPaneBody);
+    shell.append(directPane);
+  }
+
+  function loadNativeChat() {
+    if (document.querySelector('[data-gcv-native-chat-loader]')) return;
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = 'https://chat.app.guardyoureyes.com/chat-full-page-loader.js';
+    script.setAttribute('data-gcv-native-chat-loader', '');
+    script.addEventListener('error', () => script.remove(), { once: true });
+    (document.head || document.documentElement).append(script);
+  }
+
+  function watchNativeChat(host, deadline) {
+    if (directNativeHost !== host || !host.isConnected) return;
+    const shadow = host.shadowRoot;
+    if (shadow?.querySelector('.ViewLayout-middleArea')) {
+      // The native element adopts its own stylesheet asynchronously. An
+      // adopted sheet keeps our scoped adjustments in place across renders.
+      try {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(nativeChatStyle);
+        shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, sheet];
+      } catch (_) {
+        const style = document.createElement('style');
+        style.textContent = nativeChatStyle;
+        shadow.append(style);
+      }
+      directDecorCleanup?.();
+      directDecorCleanup = decorateNativeChat(shadow);
+      directPaneStatus.hidden = directPaneFallback.hidden = true;
+      directWatch = 0;
+      return;
+    }
+    if (Date.now() >= deadline) {
+      directPaneStatus.textContent = 'Chat could not load here.';
+      directPaneStatus.hidden = false;
+      directPaneFallback.hidden = false;
+      host.remove();
+      directNativeHost = null;
+      directWatch = 0;
+      return;
+    }
+    directWatch = setTimeout(() => watchNativeChat(host, deadline), 100);
+  }
+
+  function openDirectConversation(conversation) {
+    if (!shell || !directToken) return;
+    if (directPaneId !== conversation.id && directNativeHost?.shadowRoot) {
+      const editor = directNativeHost.shadowRoot.querySelector('[contenteditable="true"], textarea');
+      const form = editor?.closest('form');
+      const hasDraft = !!(editor && ((editor.value || editor.textContent || '').trim() ||
+        editor.querySelector('img, video, audio, [data-type="attachment"], [data-type="mention"]'))) ||
+        [...(form?.querySelectorAll('input[type="file"]') || [])].some(input => input.files?.length);
+      if (hasDraft &&
+          !window.confirm('Discard the unsent draft and switch chats?')) return;
+    }
+    ensureDirectPane();
+    const name = directConversationName(conversation.participants);
+    directPaneTitle.textContent = name;
+    if (directPaneId !== conversation.id) directPaneAvatar.textContent = name[0].toUpperCase();
+    directPaneRoute = location.pathname + location.search;
+    directPane.hidden = false;
+    directPaneFallback.href = '/chats?conversationId=' + encodeURIComponent(conversation.id);
+    closeMobileRail();
+    if (directPaneId === conversation.id && directNativeHost) {
+      refreshDirectRail();
+      directPaneBack.focus({ preventScroll: true });
+      return;
+    }
+    clearTimeout(directWatch);
+    directDecorCleanup?.();
+    directDecorCleanup = null;
+    directNativeHost?.remove();
+    directNativeHost = null;
+    directPaneId = conversation.id;
+    directPaneStatus.textContent = 'Loading chat…';
+    directPaneStatus.hidden = false;
+    directPaneFallback.hidden = true;
+    if (!/^\d+$/.test(conversation.id)) {
+      directPaneStatus.textContent = 'Chat could not load here.';
+      directPaneFallback.hidden = false;
+      refreshDirectRail();
+      directPaneBack.focus({ preventScroll: true });
+      return;
+    }
+    const host = document.createElement('chat-full-page');
+    host.setAttribute('token', directToken);
+    host.setAttribute('conversation-id', conversation.id);
+    host.setAttribute('init-view', 'Conversation');
+    host.setAttribute('open-request-key', String(Date.now()));
+    host.setAttribute('locale', document.documentElement.lang || 'en');
+    host.setAttribute('is-rtl', String(document.documentElement.dir === 'rtl'));
+    directNativeHost = host;
+    directPaneBody.append(host);
+    if (!globalThis.customElements?.get('chat-full-page')) loadNativeChat();
+    watchNativeChat(host, Date.now() + 20000);
+    refreshDirectRail();
+    directPaneBack.focus({ preventScroll: true });
+  }
+
+  // The native full-page component announces its canonical URL. This
+  // embedded view keeps the forum route and its back navigation intact.
+  window.addEventListener('chat-canonicalize-url-action', event => {
+    if (directPane && !directPane.hidden && directNativeHost) event.stopImmediatePropagation();
+  }, true);
+
+  function directMessagesGroup() {
+    const details = element('details', 'gcv-group');
+    details.open = true;
+    details.append(element('summary', '', 'Messages'));
+    for (const conversation of directConversations.slice(0, directVisible)) {
+      const link = element('a', 'gcv-rail-link gcv-direct-link');
+      link.href = '/chats?conversationId=' + encodeURIComponent(conversation.id);
+      link.dataset.conversationId = conversation.id;
+      const name = directConversationName(conversation.participants);
+      const avatar = element('span', 'gcv-space-avatar', name[0].toUpperCase());
+      avatar.setAttribute('aria-hidden', 'true');
+      link.append(avatar, element('span', 'gcv-link-label', name));
+      if (conversation.unread) link.append(element('span', 'gcv-direct-unread', String(conversation.unread)));
+      if (directPane && !directPane.hidden && directPaneId === conversation.id) link.setAttribute('aria-current', 'page');
+      link.addEventListener('click', event => {
+        if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openDirectConversation(conversation);
+      });
+      details.append(link);
+    }
+    if (directState === 'error') {
+      const retry = button('Retry loading messages', null, () => {
+        syncDirectConversations(directToken, true, directFailedOffset);
+      }, 'gcv-direct-retry');
+      retry.textContent = 'Retry loading messages';
+      retry.title = directError;
+      details.append(retry);
+      details.append(element('small', 'gcv-direct-error', directError));
+    }
+    if (directWarning && directState === 'ready') {
+      const retry = button('Retry loading messages', null, () => {
+        syncDirectConversations(directToken, true, 0);
+      }, 'gcv-direct-retry');
+      retry.textContent = 'Retry loading messages';
+      details.append(element('small', 'gcv-direct-error', directWarning), retry);
+    }
+    if (directConversations.length > directVisible || directHasMore) {
+      const more = button('Load more chats', null, () => {
+        if (directState === 'loading') return;
+        directVisible += directBatchSize;
+        if (directVisible > directConversations.length && directHasMore) {
+          syncDirectConversations(directToken, true, directOffset);
+        }
+        refreshDirectRail();
+      }, 'gcv-direct-retry');
+      more.disabled = directState === 'loading';
+      more.textContent = more.disabled ? 'Loading chats…' : 'Load more chats';
+      details.append(more);
+    }
+    if (!directConversations.length) {
+      const link = element('a', 'gcv-rail-link');
+      link.href = '/chats';
+      link.append(icon('chat'), element('span', 'gcv-link-label',
+        directState === 'loading' ? 'Loading chats…' : 'Open chats'));
+      details.append(link);
+    }
+    return details;
+  }
+
+  // Routes and labels follow the site's More menu.
+  function nativeMoreLinks() {
+    const language = (document.documentElement.lang || 'en').toLowerCase();
+    const links = [
+      ['/mini-courses', 'Mini-courses', 'courses', 'teal'],
+      ['/videos/categories', 'Videos', 'videos', 'blue'],
+      ['/toolbox', 'Toolbox', 'toolbox', 'sky']
+    ];
+    if (directToken && !language.startsWith('es')) {
+      links.push(['/leaderboard/90-day-chart', '90 Day Chart', 'chart', 'purple']);
+    }
+    if (language.startsWith('he')) links.push(['/course', 'Course', 'library', 'yellow']);
+    else if (language.startsWith('en')) {
+      links.push(['https://guardyoureyes.com/articles/featured/category/features', 'Library', 'library', 'yellow']);
+    }
+    if (directToken) links.push(['/chats', 'Chats', 'chats', 'neutral']);
+    return links;
+  }
+
+  function nativeAppLink(href, label, glyph, color, compact) {
     const link = element('a', compact ? 'gcv-tool-link' : 'gcv-tools-item');
     link.href = href;
     link.title = label;
     link.setAttribute('aria-label', label);
     link.dataset.color = color;
-    if (isCurrentRoute(href)) link.setAttribute('aria-current', 'page');
-    link.append(toolIcon(glyph, color));
+    const badge = element('span', 'gcv-native-app-icon');
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const part of gyeMenuIcons[glyph] || []) {
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('d', part.d);
+      path.setAttribute('fill', 'currentColor');
+      path.setAttribute('fill-rule', part.rule);
+      svg.append(path);
+    }
+    badge.append(svg);
+    link.append(badge);
     if (!compact) link.append(element('span', '', label));
-    link.addEventListener('click', event => {
-      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      closeHeaderMenus();
-      navigate(href);
-    });
+    link.addEventListener('click', () => closeHeaderMenus());
     return link;
-  }
-
-  // These are the same product images used in Chat's side panel. The
-  // destinations remain the forum links identified by each accessible label.
-  function toolIcon(glyph, color) {
-    const name = { blue: 'calendar', amber: 'keep', green: 'tasks', violet: 'contacts' }[color];
-    const image = element('img', 'gcv-workspace-icon');
-    image.src = artwork[name];
-    image.alt = '';
-    image.width = 24;
-    image.height = 24;
-    return image;
   }
 
   function renderRail(nav) {
@@ -943,29 +1864,23 @@
     const shortcuts = [
       ['/forum/threads', 'Home', 'home'],
       ['/forum/threads?filter=unread', 'Unread', 'unread'],
-      ['/forum/threads?filter=mine', 'My threads', 'chat']
-    ].filter(entry => !nav || has(entry[0]));
-    const posts = [
+      ['/forum/threads?filter=mine', 'My threads', 'chat'],
       ['/forum/posts', 'Recent posts', 'chat'],
       ['/forum/posts?filter=mine', 'My posts', 'chat']
     ].filter(entry => !nav || has(entry[0]));
+    shortcuts.splice(Math.min(2, shortcuts.length), 0, ['/forum/threads?gcv=tracked', 'Tracked threads', 'starOutline']);
     const spaces = links.filter(item => item.href.startsWith('/forum/categories/'))
       .map(item => [item.href, item.label, 'space', true]);
     if (has('/forum/categories')) spaces.push(['/forum/categories', 'Browse spaces', 'space']);
-    for (const [name, entries] of [['Shortcuts', shortcuts], ['Messages', posts], ['Spaces', spaces]]) {
-      if (!entries.length) continue;
-      const section = group(name, entries);
+    for (const [name, entries] of [['Shortcuts', shortcuts], ['Messages', null], ['Spaces', spaces]]) {
+      if (entries && !entries.length) continue;
+      const section = entries ? group(name, entries) : directMessagesGroup();
       if (openGroups.has(name)) section.open = openGroups.get(name);
       content.append(section);
     }
     rail.replaceChildren(content);
-    const shortcutsForTools = [
-      ['/forum/posts', 'Recent posts', 'original', 'blue'],
-      ['/forum/posts?filter=mine', 'My posts', 'original', 'amber'],
-      ['/forum/threads?filter=mine', 'My threads', 'chat', 'green'],
-      ['/forum/categories', 'Browse spaces', 'space', 'violet']
-    ].filter(entry => !nav || has(entry[0]));
-    toolRail.replaceChildren(...shortcutsForTools.map(entry => shortcutLink(...entry, true)));
+    const moreLinks = nativeMoreLinks();
+    toolRail.replaceChildren(...moreLinks.map(entry => nativeAppLink(...entry, true)));
     const collapsed = toolRail.hasAttribute('data-collapsed');
     const toolToggle = button(collapsed ? 'Show shortcuts' : 'Hide shortcuts', 'chevronRight', () => {
       const hidden = toolRail.toggleAttribute('data-collapsed');
@@ -975,7 +1890,7 @@
     }, 'gcv-tool-home');
     toolToggle.setAttribute('aria-expanded', String(!collapsed));
     toolRail.append(toolToggle);
-    toolsMenu.replaceChildren(...shortcutsForTools.map(entry => shortcutLink(...entry, false)));
+    toolsMenu.replaceChildren(...moreLinks.map(entry => nativeAppLink(...entry, false)));
     const profile = (nav && findLink('/forum/profile', nav)) || findLink('/forum/profile');
     const profileEl = shell.querySelector('.gcv-profile');
     profileEl.hidden = !!nav && !profile;
@@ -1301,6 +2216,7 @@
     const finishMarks = retainMarks(marks);
     try {
       const route = location.pathname + location.search;
+      if (directPaneRoute && route !== directPaneRoute) closeDirectConversation();
       if (route !== paneRoute) {
         paneRoute = route;
         root.removeAttribute('data-gcv-details-open');
@@ -1355,14 +2271,16 @@
         markAttribute(filterTitle.parentElement, 'data-gcv-filterbar', '');
       }
       if (listing) markAttribute(body?.querySelector(':scope > nav.MuiBreadcrumbs-root'), 'data-gcv-list-breadcrumb');
-      const filter = new URLSearchParams(location.search).get('filter');
-      const homeGroups = view === 'threads' && !filter ? listGroupPlan(content) : null;
-      const listLabel = filter === 'mine' ? 'My threads' : filter === 'unread' ? 'Unread threads'
+      const params = new URLSearchParams(location.search);
+      const filter = params.get('filter');
+      const tracked = view === 'threads' && params.get('gcv') === 'tracked';
+      const homeGroups = view === 'threads' && !filter && !tracked ? listGroupPlan(content) : null;
+      const listLabel = tracked ? 'Tracked threads' : filter === 'mine' ? 'My threads' : filter === 'unread' ? 'Unread threads'
         : view === 'threads' ? homeGroups?.[0] || 'Recent threads' : filterTitle?.textContent.trim() || content.querySelector('h1, h2, h3')?.textContent.trim() || 'Threads';
       if (listTitle.textContent !== listLabel) listTitle.textContent = listLabel;
-      unreadSwitch.hidden = view !== 'threads' || !findLink('/forum/threads?filter=unread', nativeNav);
+      unreadSwitch.hidden = tracked || view !== 'threads' || !findLink('/forum/threads?filter=unread', nativeNav);
       unreadSwitch.setAttribute('aria-checked', String(filter === 'unread'));
-      listFilters.hidden = !content.querySelector('[data-gcv-filterbar]');
+      listFilters.hidden = tracked || !content.querySelector('[data-gcv-filterbar]');
       listFilters.setAttribute('aria-expanded', String(root.hasAttribute('data-gcv-list-filters')));
       const titles = {
         threads: location.search.includes('filter=mine') ? 'My threads' : location.search.includes('filter=unread') ? 'Unread' : 'Home',
@@ -1547,6 +2465,282 @@
     if (restoreFocus && trigger.isConnected) trigger.focus();
   }
 
+  function isLikedControl(control) {
+    return !!control && (control.getAttribute('aria-label') === 'Unlike' ||
+      control.getAttribute('aria-pressed') === 'true' || control.getAttribute('aria-checked') === 'true' ||
+      (control.matches('input[type="checkbox"]') && control.checked));
+  }
+
+  // The forum already includes the likers in its hidden reaction summary.
+  // Read that summary so the card follows the site's actual reaction state.
+  function reactionPeople(message) {
+    const summary = message.querySelector('[data-gcv-reactions]');
+    if (!summary) return [];
+    const people = [];
+    const seen = new Set();
+    for (const link of summary.querySelectorAll('a[href]')) {
+      let url;
+      try { url = new URL(link.getAttribute('href'), location.href); } catch (_) { continue; }
+      if (url.origin !== location.origin || !/^\/forum\/users\/[^/]+\/?$/.test(url.pathname)) continue;
+      const name = link.textContent.trim();
+      const href = url.pathname;
+      if (!name || seen.has(href)) continue;
+      seen.add(href);
+      people.push({ name, href, you: isCurrentAuthor(name, link) });
+    }
+    if (!people.length && !summary.querySelector('a, button')) {
+      const names = summary.textContent.trim().replace(/^The following users? liked this post[:\s]*/i, '');
+      for (const name of names.split(/,\s*/).map(value => value.trim()).filter(Boolean)) {
+        people.push({ name, href: '', you: isCurrentAuthor(name) });
+      }
+    }
+    return people;
+  }
+
+  function reactionAvatarGraphic(message, person) {
+    if (!person.href) return null;
+    const tree = message.getRootNode();
+    for (const link of tree.querySelectorAll('[data-gcv-author-identity] a[href]')) {
+      let path;
+      try { path = new URL(link.getAttribute('href'), location.href).pathname.replace(/\/$/, ''); }
+      catch (_) { continue; }
+      if (path !== person.href.replace(/\/$/, '')) continue;
+      const avatar = link.closest('[data-gcv-message]')?.querySelector('[data-gcv-avatar] img, [data-gcv-avatar] svg');
+      if (!avatar) continue;
+      const copy = avatar.cloneNode(true);
+      const nodes = [copy, ...copy.querySelectorAll('*')];
+      const ids = new Map();
+      const prefix = 'gcv-liker-' + (++reactionAvatarId) + '-';
+      for (const node of nodes) {
+        if (node.id) { ids.set(node.id, prefix + ids.size); node.id = ids.get(node.id); }
+      }
+      for (const node of nodes) {
+        for (const attr of [...node.attributes]) {
+          if (/^on/i.test(attr.name) || attr.name === 'tabindex') node.removeAttribute(attr.name);
+          else {
+            let value = attr.value;
+            for (const [oldId, newId] of ids) {
+              value = value.replaceAll('url(#' + oldId + ')', 'url(#' + newId + ')');
+              if (value === '#' + oldId) value = '#' + newId;
+            }
+            if (value !== attr.value) node.setAttribute(attr.name, value);
+          }
+        }
+      }
+      copy.setAttribute('aria-hidden', 'true');
+      if (copy.tagName.toLowerCase() === 'img') copy.setAttribute('alt', '');
+      else copy.setAttribute('focusable', 'false');
+      return copy;
+    }
+    return null;
+  }
+
+  function closeReactionCard(restoreFocus = false) {
+    clearTimeout(reactionOpenTimer);
+    clearTimeout(reactionCloseTimer);
+    const previous = activeReactionCard;
+    if (!previous) return;
+    activeReactionCard = null;
+    previous.node.remove();
+    previous.toggle.removeAttribute('aria-controls');
+    previous.toggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && previous.toggle.isConnected) {
+      restoringReactionFocus = true;
+      previous.toggle.focus({ preventScroll: true });
+      restoringReactionFocus = false;
+    }
+  }
+
+  function placeReactionCard() {
+    if (!activeReactionCard) return;
+    const { node, toggle } = activeReactionCard;
+    if (!toggle.isConnected) { closeReactionCard(); return; }
+    const anchor = toggle.getBoundingClientRect();
+    const card = node.getBoundingClientRect();
+    const width = document.documentElement.clientWidth || window.innerWidth;
+    const height = document.documentElement.clientHeight || window.innerHeight;
+    const left = Math.max(8, Math.min(anchor.left + (anchor.width - card.width) / 2, width - card.width - 8));
+    const above = anchor.top - card.height - 8;
+    const top = above >= 8 ? above : Math.max(8, Math.min(anchor.bottom + 8, height - card.height - 8));
+    node.style.left = left + 'px';
+    node.style.top = top + 'px';
+    node.style.visibility = 'visible';
+  }
+
+  function renderReactionCard(card, people) {
+    const signature = JSON.stringify(people);
+    if (card.signature === signature) return;
+    card.signature = signature;
+    const header = element('div', 'gcv-liker-heading');
+    header.append(element('span', 'gcv-liker-emoji', '👍'), element('span', '', ':thumbs-up:'));
+    const list = element('div', 'gcv-liker-list');
+    list.setAttribute('role', 'list');
+    for (const person of people) {
+      const row = element('div', 'gcv-liker-row');
+      row.setAttribute('role', 'listitem');
+      const content = person.href ? element('a', 'gcv-liker-person') : element('span', 'gcv-liker-person');
+      if (person.href) content.href = person.href;
+      const avatar = element('span', 'gcv-liker-avatar');
+      avatar.setAttribute('aria-hidden', 'true');
+      const graphic = reactionAvatarGraphic(card.message, person);
+      if (graphic) avatar.append(graphic);
+      else {
+        avatar.textContent = (Array.from(person.name)[0] || '?').toLocaleUpperCase();
+        const colors = ['#315b82', '#73518a', '#396b59', '#875635', '#52649b'];
+        const hash = Array.from(person.name).reduce((sum, char) => sum + char.codePointAt(0), 0);
+        avatar.style.backgroundColor = colors[hash % colors.length];
+      }
+      content.append(avatar, element('span', 'gcv-liker-name', person.you ? 'You' : person.name));
+      row.append(content);
+      list.append(row);
+    }
+    card.node.replaceChildren(header, list);
+    placeReactionCard();
+  }
+
+  function openReactionCard(toggle, message, pinned = false) {
+    clearTimeout(reactionOpenTimer);
+    clearTimeout(reactionCloseTimer);
+    if (!toggle.isConnected) return;
+    if (activeReactionCard?.pinned && activeReactionCard.toggle !== toggle && !pinned) return;
+    const people = reactionPeople(message);
+    if (!people.length) return;
+    if (activeReactionCard?.toggle !== toggle) {
+      closeReactionCard();
+      const node = element('div', 'gcv-liker-card');
+      node.id = 'gcv-reaction-card';
+      node.setAttribute('data-gcv-reaction-card', '');
+      node.setAttribute('role', 'dialog');
+      node.setAttribute('aria-label', 'People who liked this post');
+      node.tabIndex = -1;
+      node.style.visibility = 'hidden';
+      const tree = message.getRootNode();
+      (tree === document ? document.body : tree).append(node);
+      activeReactionCard = { node, toggle, message, pinned: false, signature: '' };
+      toggle.setAttribute('aria-controls', node.id);
+      toggle.setAttribute('aria-expanded', 'true');
+      node.addEventListener('pointerenter', () => clearTimeout(reactionCloseTimer));
+      node.addEventListener('pointerleave', () => scheduleReactionClose());
+      node.addEventListener('focusout', event => {
+        if (!node.contains(event.relatedTarget) && event.relatedTarget !== toggle) closeReactionCard();
+      });
+    }
+    activeReactionCard.pinned ||= pinned;
+    renderReactionCard(activeReactionCard, people);
+    if (pinned) (activeReactionCard.node.querySelector('a') || activeReactionCard.node).focus({ preventScroll: true });
+  }
+
+  function scheduleReactionClose() {
+    clearTimeout(reactionCloseTimer);
+    reactionCloseTimer = setTimeout(() => {
+      if (!activeReactionCard || activeReactionCard.pinned) return;
+      const { node, toggle } = activeReactionCard;
+      if (node.matches(':hover') || toggle.matches(':hover, :focus-visible') ||
+          node.contains(node.getRootNode().activeElement)) return;
+      closeReactionCard();
+    }, 200);
+  }
+
+  function bindReactionCard(toggle, message) {
+    let pressTimer = 0, suppressClick = false;
+    toggle.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      clearTimeout(reactionOpenTimer);
+      clearTimeout(reactionCloseTimer);
+      reactionOpenTimer = setTimeout(() => openReactionCard(toggle, message), 250);
+    });
+    toggle.addEventListener('pointerleave', event => {
+      clearTimeout(reactionOpenTimer);
+      if (event.pointerType !== 'touch') scheduleReactionClose();
+    });
+    toggle.addEventListener('focus', () => {
+      if (!restoringReactionFocus && toggle.matches(':focus-visible')) openReactionCard(toggle, message);
+    });
+    toggle.addEventListener('blur', event => {
+      if (!activeReactionCard?.node.contains(event.relatedTarget)) scheduleReactionClose();
+    });
+    toggle.addEventListener('keydown', event => {
+      if (event.shiftKey && event.key === 'Enter' && reactionPeople(message).length) {
+        event.preventDefault();
+        event.stopPropagation();
+        openReactionCard(toggle, message, true);
+      }
+    });
+    toggle.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'touch') return;
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        if (!reactionPeople(message).length) return;
+        suppressClick = true;
+        openReactionCard(toggle, message, true);
+        setTimeout(() => { suppressClick = false; }, 1200);
+      }, 500);
+    });
+    for (const name of ['pointerup', 'pointercancel']) {
+      toggle.addEventListener(name, () => clearTimeout(pressTimer));
+    }
+    toggle.addEventListener('click', event => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    toggle.addEventListener('contextmenu', event => {
+      if (activeReactionCard?.toggle === toggle && activeReactionCard.pinned) event.preventDefault();
+    });
+  }
+
+  function syncMessageReaction(message) {
+    const native = message.querySelector('[data-gcv-actions] [data-gcv-action-kind="like"]');
+    const selected = isLikedControl(native);
+    const hover = message.querySelector('[data-gcv-proxy-kind="like"]');
+    if (hover) {
+      hover.setAttribute('aria-pressed', String(selected));
+      hover.setAttribute('aria-label', selected ? 'Unlike' : 'Like');
+    }
+    const summary = message.querySelector('[data-gcv-reactions]');
+    let bar = message.querySelector(':scope > [data-gcv-reaction-bar]');
+    if (!native || (!summary && !selected)) {
+      if (activeReactionCard?.message === message) closeReactionCard();
+      bar?.remove();
+      return;
+    }
+    if (!bar) {
+      bar = element('div');
+      bar.setAttribute('data-gcv-reaction-bar', '');
+      const toggle = button('Like post', null, () => {
+        const action = message.querySelector('[data-gcv-actions] [data-gcv-action-kind="like"]');
+        if (!action || action.disabled || action.getAttribute('aria-disabled') === 'true') return;
+        action.click();
+        setTimeout(() => { if (message.isConnected) syncMessageReaction(message); }, 0);
+      }, 'gcv-reaction-toggle');
+      toggle.setAttribute('data-gcv-reaction-toggle', '');
+      toggle.append(element('span', 'gcv-reaction-emoji', '👍'), element('span', 'gcv-reaction-number'));
+      bindReactionCard(toggle, message);
+      bar.append(toggle);
+      message.append(bar);
+    }
+    const toggle = bar.firstElementChild;
+    const people = reactionPeople(message);
+    const count = people.length || Number(summary?.getAttribute('data-gcv-reaction-count')) || (summary || selected ? 1 : 0);
+    toggle.querySelector('.gcv-reaction-number').textContent = String(count);
+    toggle.setAttribute('aria-pressed', String(selected));
+    toggle.setAttribute('aria-label', selected ? 'Unlike post' : 'Like post');
+    toggle.removeAttribute('title');
+    toggle.setAttribute('aria-disabled', String(!!native.disabled || native.getAttribute('aria-disabled') === 'true'));
+    if (people.length) {
+      toggle.setAttribute('aria-keyshortcuts', 'Shift+Enter');
+      toggle.setAttribute('aria-description', count + (count === 1 ? ' like. ' : ' likes. ') + 'Press Shift+Enter to view people who liked this post.');
+    } else {
+      toggle.removeAttribute('aria-keyshortcuts');
+      toggle.removeAttribute('aria-description');
+    }
+    if (activeReactionCard?.message === message) {
+      if (people.length) renderReactionCard(activeReactionCard, people);
+      else closeReactionCard();
+    }
+  }
+
   // Keep the forum's controls as the source of truth. The Chat toolbar calls
   // them directly, including for actions that open the site's own dialogs.
   function ensureMessageTools(message) {
@@ -1598,8 +2792,7 @@
       control.disabled = !!target.disabled || target.getAttribute('aria-disabled') === 'true';
       if (kind === 'like') {
         control.textContent = '👍';
-        const selected = label === 'Unlike' || target.getAttribute('aria-pressed') === 'true' ||
-          target.getAttribute('aria-checked') === 'true';
+        const selected = isLikedControl(target);
         control.setAttribute('aria-pressed', String(selected));
       }
       (kind === 'like' ? tools : actions).append(control);
@@ -1659,6 +2852,165 @@
     message.setAttribute('data-gcv-tools-ready', '');
   }
 
+  function markMessage(node, previousMessage = null) {
+    markAttribute(node, 'data-gcv-message', '');
+    const children = [...node.children];
+    if (node.matches('.PostRow-root') && children.length >= 3) {
+      markAttribute(node, 'data-gcv-structured', '');
+      markAttribute(children[0], 'data-gcv-avatar', '');
+      markAttribute(children[1], 'data-gcv-author', '');
+      markAttribute(children[2], 'data-gcv-bubble-wrap', '');
+      children.slice(3).filter(n => !n.matches('[data-gcv-message-reply], [data-gcv-reaction-bar]')).forEach(n => {
+        if (n.querySelector('button, [role="button"], a[aria-label]')) markActionGroup(n);
+        else markAttribute(n, 'data-gcv-extra', '');
+      });
+    } else {
+      const body = children[0];
+      const meta = body?.firstElementChild;
+      if (body?.querySelector(':scope > .PostContent-root') && meta?.children.length >= 2) {
+        markAttribute(node, 'data-gcv-structured', '');
+        markAttribute(body, 'data-gcv-message-body', '');
+        markAttribute(meta, 'data-gcv-message-meta', '');
+        markAttribute(meta.children[0], 'data-gcv-avatar', '');
+        markAttribute(meta.children[1], 'data-gcv-author', '');
+        for (const part of [...body.children].slice(2).concat(children.slice(1))) {
+          if (part.querySelector('button, [role="button"], a[aria-label]')) markActionGroup(part);
+          else markAttribute(part, 'data-gcv-extra', '');
+        }
+      }
+    }
+    const authorBox = node.querySelector('[data-gcv-author]');
+    const heading = authorBox?.querySelector('h4, h5, h6');
+    const line = heading?.parentElement;
+    // The heading always links to the post author. The adjacent avatar
+    // button, when present, points to the parent post's author.
+    const replyReference = heading?.nextElementSibling?.matches('button:has(.Button-label)')
+      ? heading.nextElementSibling : null;
+    let time = null;
+    if (line && authorBox?.contains(line)) {
+      markAttribute(line, 'data-gcv-author-line', '');
+      markAttribute(heading, 'data-gcv-author-identity', '');
+      markAttribute(replyReference, 'data-gcv-reply-reference', '');
+      time = [...line.children].find(n => n.matches('p, small, time, .MuiTypography-body2'));
+      markAttribute(time, 'data-gcv-author-time', '');
+    }
+    const author = heading?.querySelector('a[href]');
+    const authorName = heading?.textContent.trim();
+    markBoolean(node, 'data-gcv-mine', isCurrentAuthor(authorName, author));
+    const moment = messageMoment(time);
+    if (viewName() === 'thread' && authorName && moment && previousMessage?.name === authorName &&
+        previousMessage.moment?.kind === moment.kind && Math.abs(previousMessage.moment.value - moment.value) <= 300000) {
+      markAttribute(node, 'data-gcv-continuation', '');
+      markAttribute(previousMessage.node, 'data-gcv-continues', '');
+    }
+    const nextMessage = { name: authorName, moment, node };
+    for (const action of node.querySelectorAll('button, a[href], [role="button"]')) {
+      const label = (action.getAttribute('aria-label') || action.title || action.textContent).trim();
+      const kind = actionKind(label);
+      if (!kind || !action.closest('[data-gcv-actions]')) {
+        action.removeAttribute('data-gcv-action');
+        action.removeAttribute('data-gcv-action-kind');
+        action.removeAttribute('data-gcv-action-label');
+      } else {
+        markAttribute(action, 'data-gcv-action', '');
+        markAttribute(action, 'data-gcv-action-kind', kind);
+        if (kind === 'replies') markAttribute(action, 'data-gcv-action-label', label);
+        for (let parent = action.parentElement; parent && !parent.hasAttribute('data-gcv-actions'); parent = parent.parentElement) {
+          markAttribute(parent, 'data-gcv-action-item-wrap', '');
+        }
+      }
+    }
+    if (node.hasAttribute('data-gcv-structured')) ensureMessageTools(node);
+    for (const head of node.querySelectorAll('.QuoteFrame-head')) {
+      if (head.querySelector('button, a, input')) continue;
+      const match = head.textContent.trim().match(/^Quote by\s+@?(.+?)(?:\s+on\s+.+)?$/i);
+      if (match) markAttribute(head, 'data-gcv-quote-author', match[1]);
+    }
+    for (const paragraph of node.querySelectorAll('p')) {
+      if (!paragraph.closest('.PostContent-root') && /^The following users? liked this post/i.test(paragraph.textContent.trim())) {
+        markAttribute(paragraph, 'data-gcv-reactions', '');
+        const names = paragraph.textContent.trim().replace(/^The following users? liked this post[:\s]*/i, '');
+        const links = paragraph.querySelectorAll('a[href]');
+        if (links.length) markAttribute(paragraph, 'data-gcv-reaction-count', String(links.length));
+        else if (names && !paragraph.querySelector('button')) markAttribute(paragraph, 'data-gcv-reaction-text', names);
+        if (node.querySelector('[aria-label="Unlike"], [aria-label="Like"][aria-checked="true"], input[aria-label="Like"]:checked')) {
+          markAttribute(paragraph, 'data-gcv-reacted', '');
+        }
+      }
+    }
+    if (node.hasAttribute('data-gcv-structured')) syncMessageReaction(node);
+    return nextMessage;
+  }
+
+  function markListRow(row) {
+    const cell = row.querySelector('[id^="cell-Threads-"]');
+    if (!cell) return;
+    markAttribute(row, 'data-gcv-row');
+    ensureRowHighlight(row);
+    const title = cell.querySelector('a')?.textContent.trim() || 'T';
+    cell.dataset.gcvInitial = (title.match(/[\p{L}\p{N}]/u)?.[0] || 'T').toLocaleUpperCase();
+    cell.dataset.gcvColor = String(colorIndex(title));
+    markAttribute(cell, 'data-gcv-thread-cell');
+    const chip = cell.querySelector('.MuiChip-root');
+    const interactiveChip = chip && (chip.matches('a, button, [role="button"], .MuiChip-clickable') ||
+      !!chip.querySelector('a, button, [role="button"]'));
+    markBoolean(cell, 'data-gcv-native-chip', !!interactiveChip);
+    const space = chip?.querySelector('.MuiChip-label')?.textContent.trim();
+    const replies = row.querySelector('[id^="cell-Replies-"]')?.textContent.trim();
+    const count = replies && /^[\d,.]+k?$/i.test(replies)
+      ? `${replies} ${replies === '1' ? 'reply' : 'replies'}` : '';
+    const preview = interactiveChip ? '' : [viewName() === 'categories' ? '' : space, count].filter(Boolean).join(' · ');
+    if (preview) cell.dataset.gcvPreview = preview;
+    else delete cell.dataset.gcvPreview;
+    updateListPreview(cell, preview);
+    const participants = row.querySelector('[id^="cell-Participants-"]');
+    const avatar = participants?.querySelector('.UserAvatarWithOnlineIndicator-root');
+    if (avatar) {
+      markAttribute(participants, 'data-gcv-participant-cell', '');
+      markAttribute(avatar, 'data-gcv-list-avatar', '');
+      markAttribute(cell, 'data-gcv-has-avatar', '');
+      // The native group nests several avatars and a count inside the cell.
+      // Keep the first avatar's trigger intact and hide its group siblings.
+      let item = avatar, group = avatar.parentElement;
+      while (group && group !== participants &&
+        group.querySelectorAll('.UserAvatarWithOnlineIndicator-root').length < 2) {
+        item = group;
+        group = group.parentElement;
+      }
+      if (group && participants.contains(group)) {
+        markAttribute(group, 'data-gcv-list-avatar-group', '');
+        markAttribute(item, 'data-gcv-list-avatar-item', '');
+      }
+    }
+    const table = row.closest('[role="table"]');
+    markAttribute(table, 'data-gcv-list');
+    const actions = [...row.children].find(node => node !== cell && node !== participants &&
+      !node.hasAttribute('data-gcv-list-tools') && node.querySelector('button'));
+    markAttribute(actions, 'data-gcv-row-actions', '');
+    if (actions) row.querySelector(':scope > [data-gcv-list-tools]')?.remove();
+    else ensureListTools(row, cell.querySelector('a[href]'));
+  }
+
+  function finishAppendedListRow(row) {
+    const prior = row.previousElementSibling;
+    if (!prior?.matches('[data-gcv-row][data-gcv-list-last]') || !row.closest('[data-gcv-list]')) return false;
+    if (prior.hasAttribute('data-gcv-group-end')) {
+      const now = new Date();
+      const before = activityDayGroup(prior.querySelector('[id^="cell-Activity-"]'), now);
+      const after = activityDayGroup(row.querySelector('[id^="cell-Activity-"]'), now);
+      // Fall back to the full grouping pass for ambiguous or reordered dates.
+      if (!before || !after || (before === 'Earlier' && after === 'Today')) return false;
+      prior.removeAttribute('data-gcv-group-last');
+      if (before === after) prior.removeAttribute('data-gcv-group-end');
+      else markAttribute(row, 'data-gcv-group-start', after);
+      markAttribute(row, 'data-gcv-group-end');
+      markAttribute(row, 'data-gcv-group-last');
+    }
+    prior.removeAttribute('data-gcv-list-last');
+    markAttribute(row, 'data-gcv-list-last');
+    return true;
+  }
+
   function markViews() {
     const parts = ['data-gcv-structured', 'data-gcv-message-body', 'data-gcv-message-meta',
       'data-gcv-avatar', 'data-gcv-author', 'data-gcv-bubble-wrap', 'data-gcv-extra', 'data-gcv-actions',
@@ -1681,93 +3033,7 @@
         if (node) posts.add(node);
       }
       let previousMessage = null;
-      for (const node of posts) {
-        markAttribute(node, 'data-gcv-message', '');
-        const children = [...node.children];
-        if (node.matches('.PostRow-root') && children.length >= 3) {
-          markAttribute(node, 'data-gcv-structured', '');
-          markAttribute(children[0], 'data-gcv-avatar', '');
-          markAttribute(children[1], 'data-gcv-author', '');
-          markAttribute(children[2], 'data-gcv-bubble-wrap', '');
-          children.slice(3).filter(n => !n.hasAttribute('data-gcv-message-reply')).forEach(n => {
-            if (n.querySelector('button, [role="button"], a[aria-label]')) markActionGroup(n);
-            else markAttribute(n, 'data-gcv-extra', '');
-          });
-        } else {
-          const body = children[0];
-          const meta = body?.firstElementChild;
-          if (body?.querySelector(':scope > .PostContent-root') && meta?.children.length >= 2) {
-            markAttribute(node, 'data-gcv-structured', '');
-            markAttribute(body, 'data-gcv-message-body', '');
-            markAttribute(meta, 'data-gcv-message-meta', '');
-            markAttribute(meta.children[0], 'data-gcv-avatar', '');
-            markAttribute(meta.children[1], 'data-gcv-author', '');
-            for (const part of [...body.children].slice(2).concat(children.slice(1))) {
-              if (part.querySelector('button, [role="button"], a[aria-label]')) markActionGroup(part);
-              else markAttribute(part, 'data-gcv-extra', '');
-            }
-          }
-        }
-        const authorBox = node.querySelector('[data-gcv-author]');
-        const heading = authorBox?.querySelector('h4, h5, h6');
-        const line = heading?.parentElement;
-        // The heading always links to the post author. The adjacent avatar
-        // button, when present, points to the parent post's author.
-        const replyReference = heading?.nextElementSibling?.matches('button:has(.Button-label)')
-          ? heading.nextElementSibling : null;
-        let time = null;
-        if (line && authorBox?.contains(line)) {
-          markAttribute(line, 'data-gcv-author-line', '');
-          markAttribute(heading, 'data-gcv-author-identity', '');
-          markAttribute(replyReference, 'data-gcv-reply-reference', '');
-          time = [...line.children].find(n => n.matches('p, small, time, .MuiTypography-body2'));
-          markAttribute(time, 'data-gcv-author-time', '');
-        }
-        const author = heading?.querySelector('a[href]');
-        const authorName = heading?.textContent.trim();
-        markBoolean(node, 'data-gcv-mine', isCurrentAuthor(authorName, author));
-        const moment = messageMoment(time);
-        if (viewName() === 'thread' && authorName && moment && previousMessage?.name === authorName &&
-            previousMessage.moment?.kind === moment.kind && Math.abs(previousMessage.moment.value - moment.value) <= 300000) {
-          markAttribute(node, 'data-gcv-continuation', '');
-          markAttribute(previousMessage.node, 'data-gcv-continues', '');
-        }
-        previousMessage = { name: authorName, moment, node };
-        for (const action of node.querySelectorAll('button, a[href], [role="button"]')) {
-          const label = (action.getAttribute('aria-label') || action.title || action.textContent).trim();
-          const kind = actionKind(label);
-          if (!kind || !action.closest('[data-gcv-actions]')) {
-            action.removeAttribute('data-gcv-action');
-            action.removeAttribute('data-gcv-action-kind');
-            action.removeAttribute('data-gcv-action-label');
-          } else {
-            markAttribute(action, 'data-gcv-action', '');
-            markAttribute(action, 'data-gcv-action-kind', kind);
-            if (kind === 'replies') markAttribute(action, 'data-gcv-action-label', label);
-            for (let parent = action.parentElement; parent && !parent.hasAttribute('data-gcv-actions'); parent = parent.parentElement) {
-              markAttribute(parent, 'data-gcv-action-item-wrap', '');
-            }
-          }
-        }
-        if (node.hasAttribute('data-gcv-structured')) ensureMessageTools(node);
-        for (const head of node.querySelectorAll('.QuoteFrame-head')) {
-          if (head.querySelector('button, a, input')) continue;
-          const match = head.textContent.trim().match(/^Quote by\s+@?(.+?)(?:\s+on\s+.+)?$/i);
-          if (match) markAttribute(head, 'data-gcv-quote-author', match[1]);
-        }
-        for (const paragraph of node.querySelectorAll('p')) {
-          if (!paragraph.closest('.PostContent-root') && /^The following users? liked this post/i.test(paragraph.textContent.trim())) {
-            markAttribute(paragraph, 'data-gcv-reactions', '');
-            const names = paragraph.textContent.trim().replace(/^The following users? liked this post[:\s]*/i, '');
-            const links = paragraph.querySelectorAll('a[href]');
-            if (links.length) markAttribute(paragraph, 'data-gcv-reaction-count', String(links.length));
-            else if (names && !paragraph.querySelector('button')) markAttribute(paragraph, 'data-gcv-reaction-text', names);
-            if (node.querySelector('[aria-label="Unlike"], [aria-label="Like"][aria-checked="true"], input[aria-label="Like"]:checked')) {
-              markAttribute(paragraph, 'data-gcv-reacted', '');
-            }
-          }
-        }
-      }
+      for (const node of posts) previousMessage = markMessage(node, previousMessage);
       if (activeMessageMenu && !activeMessageMenu.menu.isConnected) closeMessageMenu();
       const composers = forumQueryAll('.ExpandableModal-root:has(.tiptap)');
       for (const panel of composers) {
@@ -1842,54 +3108,7 @@
         composeFormat?.setAttribute('aria-pressed', 'false');
       }
       syncHostTheme();
-      for (const row of forumQueryAll('[role="row"][id^="row-"]')) {
-        const cell = row.querySelector('[id^="cell-Threads-"]');
-        if (!cell) continue;
-        markAttribute(row, 'data-gcv-row');
-        ensureRowHighlight(row);
-        const title = cell.querySelector('a')?.textContent.trim() || 'T';
-        cell.dataset.gcvInitial = (title.match(/[\p{L}\p{N}]/u)?.[0] || 'T').toLocaleUpperCase();
-        cell.dataset.gcvColor = String(colorIndex(title));
-        markAttribute(cell, 'data-gcv-thread-cell');
-        const chip = cell.querySelector('.MuiChip-root');
-        const interactiveChip = chip && (chip.matches('a, button, [role="button"], .MuiChip-clickable') ||
-          !!chip.querySelector('a, button, [role="button"]'));
-        markBoolean(cell, 'data-gcv-native-chip', !!interactiveChip);
-        const space = chip?.querySelector('.MuiChip-label')?.textContent.trim();
-        const replies = row.querySelector('[id^="cell-Replies-"]')?.textContent.trim();
-        const count = replies && /^[\d,.]+k?$/i.test(replies)
-          ? `${replies} ${replies === '1' ? 'reply' : 'replies'}` : '';
-        const preview = interactiveChip ? '' : [viewName() === 'categories' ? '' : space, count].filter(Boolean).join(' · ');
-        if (preview) cell.dataset.gcvPreview = preview;
-        else delete cell.dataset.gcvPreview;
-        updateListPreview(cell, preview);
-        const participants = row.querySelector('[id^="cell-Participants-"]');
-        const avatar = participants?.querySelector('.UserAvatarWithOnlineIndicator-root');
-        if (avatar) {
-          markAttribute(participants, 'data-gcv-participant-cell', '');
-          markAttribute(avatar, 'data-gcv-list-avatar', '');
-          markAttribute(cell, 'data-gcv-has-avatar', '');
-          // The native group nests several avatars and a count inside the cell.
-          // Keep the first avatar's trigger intact and hide its group siblings.
-          let item = avatar, group = avatar.parentElement;
-          while (group && group !== participants &&
-            group.querySelectorAll('.UserAvatarWithOnlineIndicator-root').length < 2) {
-            item = group;
-            group = group.parentElement;
-          }
-          if (group && participants.contains(group)) {
-            markAttribute(group, 'data-gcv-list-avatar-group', '');
-            markAttribute(item, 'data-gcv-list-avatar-item', '');
-          }
-        }
-        const table = row.closest('[role="table"]');
-        markAttribute(table, 'data-gcv-list');
-        const actions = [...row.children].find(node => node !== cell && node !== participants &&
-          !node.hasAttribute('data-gcv-list-tools') && node.querySelector('button'));
-        markAttribute(actions, 'data-gcv-row-actions', '');
-        if (actions) row.querySelector(':scope > [data-gcv-list-tools]')?.remove();
-        else ensureListTools(row, cell.querySelector('a[href]'));
-      }
+      for (const row of forumQueryAll('[role="row"][id^="row-"]')) markListRow(row);
       if (activeListMenu && !activeListMenu.menu.isConnected) closeListMenu();
       if (viewName() === 'threads' && !new URLSearchParams(location.search).has('filter')) {
         for (const table of forumQueryAll('[data-gcv-list]')) {
@@ -1923,7 +3142,7 @@
   function clearMarks() {
     clearTransientUi();
     closeMessageMenu();
-    for (const node of forumQueryAll('[data-gcv-list-preview], [data-gcv-row-highlight], [data-gcv-message-tools], [data-gcv-message-reply]')) node.remove();
+    for (const node of forumQueryAll('[data-gcv-list-preview], [data-gcv-row-highlight], [data-gcv-message-tools], [data-gcv-message-reply], [data-gcv-reaction-bar]')) node.remove();
     for (const attr of ['data-gcv-layout', 'data-gcv-native-nav', 'data-gcv-native-header',
       'data-gcv-app', 'data-gcv-fallback', 'data-gcv-page', 'data-gcv-row', 'data-gcv-thread-cell', 'data-gcv-initial', 'data-gcv-list', 'data-gcv-post',
       'data-gcv-content', 'data-gcv-page-body', 'data-gcv-view', 'data-gcv-welcome', 'data-gcv-support',
@@ -1948,25 +3167,11 @@
     }
   }
 
-  function showRestore() {
-    let restore = document.getElementById('gcv-restore');
-    if (restore) return;
-    restore = button('Enable Chat view', null, () => {
-      settings.enabled = true;
-      saveSettings();
-      restore.remove();
-      sync();
-    }, 'gcv-restore');
-    restore.id = 'gcv-restore';
-    restore.textContent = 'Chat view';
-    document.body.append(restore);
-  }
-
   function showUnavailable() {
     if (document.getElementById('gcv-status')) return;
     const status = element('details');
     status.id = 'gcv-status';
-    status.append(element('summary', '', 'Chat view 0.14.4 could not start'));
+    status.append(element('summary', '', 'Chat view 0.14.18 could not start'));
     const message = element('p', '', layoutStatus);
     const retry = button('Retry', null, () => {
       status.remove();
@@ -1978,6 +3183,8 @@
   }
 
   function deactivate() {
+    syncDirectConversations(null);
+    closeReactionCard();
     closeListMenu();
     closeMessageMenu();
     clearViewTransition();
@@ -2039,15 +3246,18 @@
     if (!document.body) return;
     attachForumRoot();
     if (!isForum()) {
+      restoreTabIdentity();
       if (shell || root.hasAttribute('data-gcv-active')) deactivate();
       document.getElementById('gcv-restore')?.remove();
       document.getElementById('gcv-status')?.remove();
       return;
     }
+    if (settings.tabDisguise) applyTabIdentity();
+    else restoreTabIdentity();
     if (!settings.enabled) {
       if (shell) deactivate();
       document.getElementById('gcv-status')?.remove();
-      showRestore();
+      document.getElementById('gcv-restore')?.remove();
       return;
     }
     syncCurrentAccount();
@@ -2078,9 +3288,16 @@
     document.getElementById('gcv-status')?.remove();
   }
 
+  const threadTracker = createThreadTracker({
+    data: trackerData, api, isUserscript, navigate,
+    getAccountId: async token => String((await fetchForumAccount(token)).id)
+  });
+
   function sync() {
     try {
       syncLayout();
+      syncNativeSettingsMenu();
+      threadTracker.sync({ host: forumHost, root: forumRoot, chat: settings.enabled, paneHeader });
     } catch (error) {
       layoutStatus = 'The userscript encountered an error (' + (error?.name || 'Error') + ').';
       if (shell || root.hasAttribute('data-gcv-active')) deactivate();
@@ -2089,6 +3306,7 @@
   }
 
   function schedule() {
+    if (!settingsReady) return;
     if (scrollActive) { deferredSync = true; return; }
     if (scheduled) return;
     scheduled = true;
@@ -2096,10 +3314,22 @@
       scheduled = false;
       if (scrollActive) { deferredSync = true; return; }
       sync();
-    }, 100);
+    }, 16);
   }
 
+  document.addEventListener('pointerdown', event => {
+    if (!activeReactionCard) return;
+    const path = event.composedPath();
+    if (!path.includes(activeReactionCard.node) && !path.includes(activeReactionCard.toggle)) closeReactionCard();
+  });
+  addEventListener('resize', placeReactionCard);
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && activeReactionCard) {
+      const path = event.composedPath();
+      const focused = path.includes(activeReactionCard.node) || path.includes(activeReactionCard.toggle);
+      closeReactionCard(focused);
+      if (focused) { event.preventDefault(); return; }
+    }
     if (event.key === 'Escape' && activeMessageMenu) {
       closeMessageMenu(true);
       event.preventDefault();
@@ -2158,6 +3388,11 @@
     schedule();
   });
   addEventListener('scroll', onScroll, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && root.hasAttribute('data-gcv-active') && directToken) {
+      syncDirectConversations(directToken);
+    }
+  });
   addEventListener('resize', () => {
     queueProfilePosition();
     closeMobileRail();
@@ -2175,21 +3410,27 @@
   }, 1000);
 
   const storage = api?.storage?.local;
+  function readSettings(values) {
+    if (typeof values?.enabled === 'boolean') settings.enabled = values.enabled;
+    if (['light', 'dark', 'system'].includes(values?.theme)) settings.theme = values.theme;
+    // Preserve the previous tab appearance until the user chooses independently.
+    settings.tabDisguise = typeof values?.tabDisguise === 'boolean' ? values.tabDisguise : settings.enabled;
+  }
   if (isUserscript) {
     let values = {};
     try { values = GM_getValue('settings', {}); } catch (_) { /* Use defaults. */ }
-    if (typeof values?.enabled === 'boolean') settings.enabled = values.enabled;
-    if (['light', 'dark', 'system'].includes(values?.theme)) settings.theme = values.theme;
+    readSettings(values);
+    settingsReady = true;
     sync();
   } else if (storage) {
     try {
       const receive = values => {
-        if (typeof values?.enabled === 'boolean') settings.enabled = values.enabled;
-        if (['light', 'dark', 'system'].includes(values?.theme)) settings.theme = values.theme;
+        readSettings(values);
+        settingsReady = true;
         sync();
       };
-      if (globalThis.browser?.storage?.local) storage.get(['enabled', 'theme']).then(receive, () => sync());
-      else storage.get(['enabled', 'theme'], receive);
-    } catch (_) { sync(); }
-  } else sync();
+      if (globalThis.browser?.storage?.local) storage.get(['enabled', 'theme', 'tabDisguise']).then(receive, () => receive({}));
+      else storage.get(['enabled', 'theme', 'tabDisguise'], receive);
+    } catch (_) { settingsReady = true; sync(); }
+  } else { settingsReady = true; sync(); }
 })();

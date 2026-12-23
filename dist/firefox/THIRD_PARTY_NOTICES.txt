@@ -348,5 +348,5 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Google Chat and Workspace artwork
 
-Chat lockups and Workspace side-panel PNGs from Google-hosted assets. Google and Google Chat are trademarks of Google LLC. This project is independent of Google. Source URLs are recorded in THIRD_PARTY_NOTICES.md in the project.
+Chat lockups and the official Chat favicon from Google-hosted assets. Google and Google Chat are trademarks of Google LLC. This project is independent of Google. Source URLs are recorded in THIRD_PARTY_NOTICES.md in the project.
 

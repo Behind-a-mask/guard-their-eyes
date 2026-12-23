@@ -108,7 +108,7 @@ html[data-gcv-active] [role="dialog"] :is(.MuiButton-text,.MuiIconButton-root) {
   color: var(--gcv-accent) !important;
 }
 
-#gcv-shell, #gcv-restore {
+#gcv-shell {
   box-sizing: border-box;
   font-family: var(--gcv-font, "Google Sans", Roboto, Arial, sans-serif);
   font-size: 14px;
@@ -257,11 +257,60 @@ html[data-gcv-active] :is(main,[data-gcv-layout]) :focus-visible {
   border-radius: 0 0 8px 8px;
   white-space: nowrap;
 }
-#gcv-shell .gcv-theme-menu [role="menuitemcheckbox"][aria-checked="true"]::after {
-  content: "✓";
-  float: right;
-  margin-left: 12px;
-  color: var(--gcv-accent);
+#gcv-shell .gcv-theme-menu button[role="menuitemcheckbox"] {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  min-width: 250px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+#gcv-shell .gcv-theme-menu button[role="menuitemcheckbox"]:hover { background: var(--gcv-hover); }
+#gcv-shell .gcv-settings-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+#gcv-shell .gcv-settings-label small {
+  color: var(--gcv-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+#gcv-shell .gcv-settings-switch {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  margin-inline-start: auto;
+  border: 2px solid var(--gcv-muted);
+  border-radius: 20px;
+  background: var(--gcv-raised);
+}
+#gcv-shell .gcv-settings-switch::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--gcv-muted);
+  transition: transform .15s, background .15s;
+}
+#gcv-shell [aria-checked="true"] > .gcv-settings-switch {
+  border-color: var(--gcv-accent);
+  background: var(--gcv-accent);
+}
+#gcv-shell [aria-checked="true"] > .gcv-settings-switch::after {
+  background: var(--gcv-surface);
+  transform: translateX(20px);
+}
+@media (prefers-reduced-motion: reduce) {
+  #gcv-shell .gcv-settings-switch::after { transition: none; }
 }
 #gcv-shell .gcv-rail {
   position: fixed;
@@ -507,18 +556,6 @@ html[data-gcv-active] [data-gcv-row] [id^="cell-Replies-"]::before { content: "R
 html[data-gcv-active] [data-gcv-row] [id^="cell-Views-"]::before { content: "Views "; }
 html[data-gcv-active] [data-gcv-row] [id^="cell-Activity-"]::before { content: "Active "; }
 
-#gcv-restore {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 1200;
-  padding: 10px 18px;
-  border: 1px solid #747775;
-  border-radius: 24px;
-  background: #e8f0fe;
-  color: #142b48;
-  cursor: pointer;
-}
 #gcv-status {
   position: fixed;
   right: 16px;
@@ -535,7 +572,7 @@ html[data-gcv-active] [data-gcv-row] [id^="cell-Activity-"]::before { content: "
 #gcv-status summary, #gcv-status button { cursor: pointer; }
 #gcv-status p { margin: 8px 0; }
 @media (prefers-color-scheme: dark) {
-  #gcv-status, #gcv-restore { background: #303134; color: #e3e3e3; }
+  #gcv-status { background: #303134; color: #e3e3e3; }
 }
 
 /* Chat keeps the conversation on one surface. The native controls remain in
@@ -1241,3 +1278,180 @@ html[data-gcv-active] [data-gcv-thread-list] [data-gcv-row] [id^="cell-Replies-"
 @media (max-width: 780px) {
   #gcv-shell .gcv-list-header { left: 8px; right: 8px; padding-left: 8px; }
 }
+
+/* Controls in the site's native account menu remain available in GYE layout. */
+.MenuSurface-paper [data-gcv-native-settings] {
+  display: flex !important;
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: 100%;
+  flex-shrink: 0;
+  clear: both;
+  margin-inline: 0 !important;
+}
+.MenuSurface-paper > [data-gcv-native-settings] {
+  grid-column: 1 / -1 !important;
+}
+.MenuSurface-paper label[data-gcv-native-settings="tab"] {
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px !important;
+  padding-block: 8px;
+}
+.MenuSurface-paper [data-gcv-native-settings="tab"] > .MuiFormControlLabel-label {
+  order: 1;
+  flex: 1;
+  min-width: 0;
+}
+.MenuSurface-paper [data-gcv-native-settings="tab"] > .MuiSwitch-root {
+  order: 2;
+  flex: none;
+  margin-inline-start: auto;
+}
+.MenuSurface-paper [data-gcv-native-settings="tab"] .MuiFormControlLabel-label > div {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+}
+.MenuSurface-paper [data-gcv-native-settings="tab"] .MuiFormControlLabel-label > div > svg {
+  grid-row: 1 / span 2;
+}
+.MenuSurface-paper [data-gcv-native-settings="tab"] .MuiFormControlLabel-label > div > p {
+  grid-column: 2;
+  white-space: normal;
+}
+.gcv-native-fallback-row, .gcv-native-fallback-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.gcv-native-fallback-row:hover, .gcv-native-fallback-switch:hover { background: #8882; }
+.gcv-native-fallback-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.gcv-native-fallback-switch .gcv-native-switch-track { margin-inline-start: auto; }
+.gcv-native-switch-label { display: flex; flex-direction: column; gap: 2px; }
+.gcv-native-switch-label small { font-size: 12px; opacity: .75; }
+.gcv-native-switch-track {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 2px solid #777;
+  border-radius: 20px;
+  background: #8884;
+  transition: background .15s, border-color .15s;
+}
+.gcv-native-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #777;
+  transition: transform .15s;
+}
+.gcv-native-fallback-switch input:checked + .gcv-native-switch-track {
+  border-color: #0b57d0;
+  background: #0b57d0;
+}
+.gcv-native-fallback-switch input:checked + .gcv-native-switch-track::after {
+  background: white;
+  transform: translateX(20px);
+}
+.gcv-native-fallback-switch input:focus-visible + .gcv-native-switch-track {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+html[data-gcv-active] [data-gcv-native-account-popup] { display: none !important; }
+
+/* The reaction details card follows Chat's emoji heading and avatar list. */
+html[data-gcv-active] .gcv-liker-card {
+  position: fixed !important;
+  z-index: 2147483100;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: min(208px, calc(100vw - 16px));
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 24px;
+  background: var(--gcv-surface);
+  color: var(--gcv-fg);
+  box-shadow: 0 1px 3px 1px #0003, 0 1px 2px #0004;
+  font: 400 14px/20px var(--gcv-font);
+  text-align: start;
+}
+html[data-gcv-active][data-gcv-theme="dark"] .gcv-liker-card { background: #1b1b1b; }
+html[data-gcv-active] .gcv-liker-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 6px 12px;
+  margin-bottom: 2px;
+  font: 500 14px/20px var(--gcv-font);
+}
+html[data-gcv-active] .gcv-liker-emoji { font: 28px/28px Arial, sans-serif; }
+html[data-gcv-active] .gcv-liker-list {
+  max-height: min(224px, calc(100vh - 72px));
+  overflow-y: auto;
+}
+html[data-gcv-active] .gcv-liker-person {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 16px;
+  color: inherit !important;
+  font: 400 14px/20px var(--gcv-font);
+  text-decoration: none !important;
+}
+html[data-gcv-active] a.gcv-liker-person:is(:hover, :focus-visible) {
+  background: var(--gcv-hover);
+}
+html[data-gcv-active] a.gcv-liker-person:focus-visible {
+  outline: 2px solid var(--gcv-accent);
+  outline-offset: -2px;
+}
+html[data-gcv-active] .gcv-liker-avatar {
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  color: white;
+  font: 500 14px/24px var(--gcv-font);
+  pointer-events: none;
+}
+html[data-gcv-active] .gcv-liker-avatar :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+html[data-gcv-active] .gcv-liker-name { overflow-wrap: anywhere; }
+html[data-gcv-active] .gcv-reaction-toggle[aria-disabled="true"] { cursor: default; }

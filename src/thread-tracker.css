@@ -1,0 +1,127 @@
+/* Shared controls remain available in the original forum and Chat layouts. */
+.gcv-tracker-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  cursor: pointer;
+}
+.gcv-tracker-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.gcv-tracker-toggle[aria-pressed="false"] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.gcv-tracker-toggle:focus-visible, .gcv-tracker-panel button:focus-visible {
+  outline: 2px solid var(--gcv-accent, #1a73e8);
+  outline-offset: 2px;
+}
+[data-gcv-tracker-title] {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+[data-gcv-tracker-title] > :first-child { min-width: 0; }
+[data-gcv-tracker-title] h1 {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+[data-gcv-tracker-title] > .gcv-tracker-toggle {
+  display: inline-flex !important;
+  position: static !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  margin-inline-start: auto;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 20px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+[data-gcv-tracker-title] > .gcv-tracker-toggle:disabled { cursor: default; color: GrayText; }
+#gcv-shell .gcv-tracker-toggle > span { display: none; }
+#gcv-shell .gcv-tracker-toggle[aria-pressed="true"],
+.gcv-tracker-toggle[aria-pressed="true"] { color: var(--gcv-accent, #1a73e8); }
+.gcv-tracker-panel {
+  box-sizing: border-box;
+  margin: 12px 0;
+  padding: 16px 20px;
+  border: 1px solid var(--gcv-border, #9aa0a6);
+  border-radius: 16px;
+  color: var(--gcv-fg, inherit);
+  background: var(--gcv-surface, transparent);
+  font: inherit;
+}
+.gcv-tracker-panel h2 {
+  margin: 0 0 12px;
+  font: 500 20px/1.4 Roboto, Arial, sans-serif;
+}
+.gcv-tracker-controls, .gcv-tracker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gcv-tracker-controls { margin-bottom: 8px; }
+.gcv-tracker-row {
+  min-height: 44px;
+  padding: 6px 0;
+  border-top: 1px solid var(--gcv-border, #9aa0a6);
+}
+.gcv-tracker-row a {
+  flex: 1 1 160px;
+  min-width: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.gcv-tracker-panel button {
+  border: 1px solid var(--gcv-border, #9aa0a6);
+  border-radius: 18px;
+  padding: 5px 12px;
+  color: inherit;
+  background: transparent;
+  font: 500 13px/1.4 Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+.gcv-tracker-panel button:hover,
+.gcv-tracker-toggle:hover { background: var(--gcv-hover, rgba(128, 128, 128, .14)); }
+.gcv-tracker-new {
+  display: inline-block;
+  margin-inline-start: 8px;
+  color: var(--gcv-accent, #1a73e8);
+  font-size: 12px;
+  font-weight: 600;
+}
+.gcv-tracker-panel details { margin-top: 12px; }
+.gcv-tracker-panel summary { cursor: pointer; }
+html[data-gcv-active] .gcv-tracker-panel {
+  margin: 8px 12px;
+  padding: 8px 16px;
+  border: 0;
+}
+html[data-gcv-active] .gcv-tracker-panel summary {
+  color: var(--gcv-muted);
+  font: 500 14px/1.5 Roboto, Arial, sans-serif;
+}
+[data-gcv-tracker-list] > :not([data-gcv-tracker-ui]),
+[data-gcv-tracker-native-header] { display: none !important; }
+.gcv-tracker-notice {
+  position: fixed;
+  z-index: 2147483647;
+  right: 16px;
+  bottom: 16px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  color: #fff;
+  background: #303134;
+  font: 14px/1.5 Roboto, Arial, sans-serif;
+  box-shadow: 0 2px 8px #0004;
+}

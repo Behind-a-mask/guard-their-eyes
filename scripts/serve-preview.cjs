@@ -14,7 +14,8 @@ http.createServer((request, response) => {
     '/assets/violentmonkey.png',
     '/assets/forum-list.png',
     '/assets/conversation.png',
-    '/assets/classic-account.png'
+    '/assets/classic-account.png',
+    '/assets/guard-their-eyes.svg'
   ].includes(pathname);
   if (!['GET', 'HEAD'].includes(request.method) ||
       (!image && !['/', '/index.html', '/forum-chat-view.user.js'].includes(pathname))) {
@@ -35,7 +36,7 @@ http.createServer((request, response) => {
     return;
   }
   response.writeHead(200, {
-    'Content-Type': image ? 'image/png' : script ? 'application/javascript; charset=utf-8' : 'text/html; charset=utf-8',
+    'Content-Type': image ? (pathname.endsWith('.svg') ? 'image/svg+xml' : 'image/png') : script ? 'application/javascript; charset=utf-8' : 'text/html; charset=utf-8',
     'Cache-Control': 'no-store'
   });
   response.end(request.method === 'HEAD' ? undefined : content);

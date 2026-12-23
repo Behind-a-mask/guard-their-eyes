@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Install Guard Their Eyes, a userscript for a discreet, chat-style GYE forum experience.">
+  <link rel="icon" type="image/svg+xml" href="./assets/guard-their-eyes.svg">
   <title>Guard Their Eyes</title>
   <style>
     :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #19332e; background: #f4f2e9; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; }
     main { max-width: 1040px; margin: 0 auto; padding: clamp(36px, 9vw, 110px) 24px 48px; }
-    .mark { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 16px; background: #193e35; color: #d4edba; margin-bottom: 30px; }
+    .mark { display: block; width: 64px; height: 64px; margin-bottom: 26px; }
     h1 { font-size: clamp(42px, 8vw, 76px); letter-spacing: -.065em; line-height: 1.02; margin: 0 0 18px; }
     .intro { max-width: 570px; font-size: clamp(18px, 3vw, 23px); line-height: 1.5; margin: 0 0 30px; color: #405850; }
     .install { display: inline-flex; align-items: center; gap: 12px; background: #193e35; color: white; border: 2px solid #193e35; padding: 14px 22px; border-radius: 10px; text-decoration: none; font-weight: 650; font-size: 17px; }
@@ -25,31 +26,43 @@
     .stores { list-style: none; padding: 0; margin: 10px 0 0; }
     .stores li { display: flex; align-items: center; gap: 8px 12px; padding: 5px 0; }
     .store-links { display: inline-flex; flex-shrink: 0; gap: 8px; }
-    .store-links a { display: inline-flex; align-items: center; justify-content: center; padding: 3px; border-radius: 5px; }
-    .store-links img { width: 24px; height: 24px; object-fit: contain; }
+    .store-links a { display: inline-flex; align-items: center; justify-content: center; padding: 5px; border-radius: 7px; }
+    .store-links a:hover, .store-links a:focus-visible { background: #e4e9dc; }
+    .store-links img { width: 24px; height: 24px; object-fit: contain; transition: transform 160ms ease; }
+    .store-links a:hover img, .store-links a:focus-visible img { transform: translateY(-2px) scale(1.08); }
     #getting-started, .feature-grid { max-width: 760px; }
     .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 32px; margin: 22px 0 0; }
     .feature-grid h3 { font-size: 18px; margin: 0 0 5px; }
     .feature-grid p { margin: 0; color: #405850; line-height: 1.6; }
-    .gallery { display: grid; grid-template-columns: 1fr; gap: 30px; }
+    .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(280px, 48%, 520px); gap: 16px; overflow-x: auto; padding: 5px 5px 12px; scroll-padding-inline: 5px; scroll-snap-type: x proximity; scrollbar-color: #8a9c8b #e4e9dc; }
+    .gallery figure { scroll-snap-align: start; }
+    .gallery:focus-visible { outline: 3px solid #397866; outline-offset: 2px; }
+    .gallery-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .gallery-heading h2 { margin: 0 0 14px; }
+    .gallery-controls { display: flex; gap: 6px; }
+    .gallery-controls[hidden] { display: none; }
+    .gallery-controls button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #a7b6a7; border-radius: 50%; background: transparent; color: #225749; font: inherit; font-size: 21px; cursor: pointer; }
+    .gallery-controls button:hover:not(:disabled) { background: #e4e9dc; }
+    .gallery-controls button:disabled { opacity: .4; cursor: default; }
+    .gallery-controls button:focus-visible { outline: 3px solid #397866; outline-offset: 2px; }
     figure { margin: 0; min-width: 0; }
     figure a { display: block; border: 1px solid #c9d1c2; border-radius: 12px; overflow: hidden; }
     figure img { display: block; width: 100%; height: auto; }
     figcaption { color: #405850; font-size: 15px; margin-top: 8px; }
     .preview-note { color: #52645b; margin: 0 0 18px; line-height: 1.5; }
+    footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid #c9d1c2; font-size: 15px; }
     @media (max-width: 700px) {
-      .feature-grid, .gallery { grid-template-columns: 1fr; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .gallery { grid-auto-columns: min(88%, 420px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .store-links img { transition: none; }
     }
   </style>
 </head>
 <body>
   <main>
-    <div class="mark" aria-hidden="true">
-      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
-        <rect x="4" y="6" width="26" height="22" rx="5" stroke="currentColor" stroke-width="2"/>
-        <path d="M5 12h24M10 18h10M10 22h15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </div>
+    <img class="mark" src="./assets/guard-their-eyes.svg" width="64" height="64" alt="">
     <h1>Guard Their Eyes</h1>
     <p class="intro">Disguise the GYE forum as Google Chat and protect your screen from snoopers.</p>
     <a class="install" href="./forum-chat-view.user.js">Install userscript <span aria-hidden="true">↓</span></a>
@@ -59,17 +72,17 @@
         <li>
           <strong>Install a userscript manager.</strong>
           <p class="manager-intro">This is a browser extension that lets you run small add ons, like this one, to tweak how websites look and act.</p>
-          <p class="manager-intro">We suggest Tampermonkey or Violentmonkey.</p>
+          <p class="manager-intro">We suggest <a href="https://www.tampermonkey.net/">Tampermonkey</a> or <a href="https://violentmonkey.github.io/">Violentmonkey</a>.</p>
           <ul class="stores">
             <li>
-              <strong>For Chrome, Edge, and other Chromium based browsers</strong>
+              <strong>For Chrome, Edge, and other Chromium based browsers:</strong>
               <span class="store-links">
                 <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo" title="Tampermonkey for Chromium"><img src="./assets/tampermonkey.png" alt="Tampermonkey"></a>
                 <a href="https://chromewebstore.google.com/detail/violentmonkey/jinjaccalgkegednnccohejagnlnfdag" title="Violentmonkey for Chromium"><img src="./assets/violentmonkey.png" alt="Violentmonkey"></a>
               </span>
             </li>
             <li>
-              <strong>For Firefox browsers</strong>
+              <strong>For Firefox browsers:</strong>
               <span class="store-links">
                 <a href="https://addons.mozilla.org/firefox/addon/tampermonkey/" title="Tampermonkey for Firefox"><img src="./assets/tampermonkey.png" alt="Tampermonkey"></a>
                 <a href="https://addons.mozilla.org/firefox/addon/violentmonkey/" title="Violentmonkey for Firefox"><img src="./assets/violentmonkey.png" alt="Violentmonkey"></a>
@@ -103,9 +116,15 @@
       </div>
     </section>
     <section aria-labelledby="previews">
-      <h2 id="previews">Screenshots</h2>
+      <div class="gallery-heading">
+        <h2 id="previews">Screenshots</h2>
+        <div class="gallery-controls" hidden>
+          <button type="button" data-gallery-step="-1" aria-label="Previous screenshots" aria-controls="screenshot-gallery">‹</button>
+          <button type="button" data-gallery-step="1" aria-label="Next screenshots" aria-controls="screenshot-gallery">›</button>
+        </div>
+      </div>
       <p class="preview-note">The Chat view previews show the userscript running locally with fictional forum data. The classic account menu is a privacy-edited forum screenshot. Select an image to view it full size.</p>
-      <div class="gallery">
+      <div class="gallery" id="screenshot-gallery" role="region" aria-label="Screenshot gallery" tabindex="0">
         <figure>
           <a href="./assets/forum-list.png"><img src="./assets/forum-list.png" width="1440" height="900" alt="Chat view with the thread list, sidebar, and unread filter" loading="lazy"></a>
           <figcaption>Chat view with the thread list and sidebar</figcaption>
@@ -120,6 +139,29 @@
         </figure>
       </div>
     </section>
+    <footer><a href="https://github.com/Behind-a-mask/guard-their-eyes">View on GitHub</a></footer>
   </main>
+  <script>
+    const gallery = document.querySelector('.gallery');
+    const galleryControls = document.querySelector('.gallery-controls');
+    const galleryButtons = [...galleryControls.querySelectorAll('button')];
+    function updateGalleryControls() {
+      const atEnd = gallery.scrollLeft + gallery.clientWidth >= gallery.scrollWidth - 2;
+      galleryButtons[0].disabled = gallery.scrollLeft <= 2;
+      galleryButtons[1].disabled = atEnd;
+      galleryControls.hidden = gallery.scrollWidth <= gallery.clientWidth + 2;
+    }
+    for (const button of galleryButtons) {
+      button.addEventListener('click', () => {
+        const first = gallery.querySelector('figure');
+        const gap = parseFloat(getComputedStyle(gallery).columnGap) || 0;
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        gallery.scrollBy({ left: Number(button.dataset.galleryStep) * (first.offsetWidth + gap), behavior: reducedMotion ? 'auto' : 'smooth' });
+      });
+    }
+    gallery.addEventListener('scroll', updateGalleryControls, { passive: true });
+    window.addEventListener('resize', updateGalleryControls);
+    updateGalleryControls();
+  </script>
 </body>
 </html>
